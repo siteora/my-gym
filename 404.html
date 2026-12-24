@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY GYM</title>
+<link rel="canonical" href="https://mygym-eg.github.io/">
+<meta name="robots" content="noindex">
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080B0A;color:#E7EFEA;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+  a{color:#25E6A0}
+</style>
+<script>
+  (function () {
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          rs.forEach(function (r) { r.unregister() })
+        }).catch(function () {})
+      }
+    } catch (e) {}
+    var target = 'https://mygym-eg.github.io/' + (location.hash || '')
+    location.replace(target)
+  })()
+</script>
+</head>
+<body>
+  <main>
+    <p>انتقل MY GYM إلى عنوان جديد.</p>
+    <p><a href="https://mygym-eg.github.io/">mygym-eg.github.io</a></p>
+  </main>
+</body>
+</html>
