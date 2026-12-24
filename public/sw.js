@@ -1,5 +1,5 @@
 /* MY GYM service worker: fresh app shell, offline fallback for visited pages. */
-const CACHE = 'mygym-v2'
+const CACHE = 'mygym-v3'
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png']
 
 self.addEventListener('install', (event) => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (event) => {
   // deployment is picked up on the next load. Cache is only the offline fallback.
   if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'reload' })
         .then((res) => {
           const copy = res.clone()
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {})

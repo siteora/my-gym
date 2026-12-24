@@ -25,5 +25,23 @@
     </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Boot watchdog: if the app shell never mounts (for example a cached HTML entry that
+      // points at a bundle a new deploy has replaced), reload once past every cache.
+      (function () {
+        try {
+          var KEY = 'mygym.boot.retry'
+          setTimeout(function () {
+            var root = document.getElementById('root')
+            if (root && root.childElementCount > 0) return
+            if (sessionStorage.getItem(KEY)) return
+            sessionStorage.setItem(KEY, '1')
+            var u = new URL(location.href)
+            u.searchParams.set('cb', String(Date.now()))
+            location.replace(u.toString())
+          }, 6000)
+        } catch (e) {}
+      })()
+    </script>
   </body>
 </html>
