@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Download, Trash2, Bell, Lock, Globe, Volume2, Moon, ShieldCheck, KeyRound } from 'lucide-react'
-import { Card, Button, Field, SectionTitle, Spinner, useToast } from '../components/ui'
+import { Card, Button, Field, Input, SectionTitle, Spinner, useToast } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
+import { createClient } from '@supabase/supabase-js'
 
 export default function Settings() {
   const { t, lang, setLang } = useI18n()
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
@@ -26,6 +27,11 @@ export default function Settings() {
   })
   const [quiet, setQuiet] = useState({ enabled: false, start_time: '22:00', end_time: '07:00' })
   const [consents, setConsents] = useState<Record<string, boolean>>({ ai_personalization: false, progress_sharing: false })
+  const [pwCur, setPwCur] = useState('')
+  const [pwNew, setPwNew] = useState('')
+  const [pwCode, setPwCode] = useState('')
+  const [pwBusy, setPwBusy] = useState(false)
+  const [pwErr, setPwErr] = useState('')
 
   useEffect(() => {
     if (!profile) return
@@ -54,6 +60,34 @@ export default function Settings() {
       setLoading(false)
     })()
   }, [profile])
+
+  const changePassword = async () => {
+    const email = profile?.email || session?.user.email || ''
+    if (!email) return
+    setPwBusy(true); setPwErr('')
+    // Confirm the current password and the authenticator code on a throwaway client, so the
+    // live session is untouched, then change the password from that second-factor session.
+    const probe = createClient(
+      import.meta.env.VITE_SUPABASE_URL as string,
+      import.meta.env.VITE_SUPABASE_ANON_KEY as string,
+      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
+    )
+    const { error: e1 } = await probe.auth.signInWithPassword({ email, password: pwCur })
+    if (e1) { setPwBusy(false); setPwErr(t('settings.pw.wrong')); return }
+    const factorId = factors.find((f) => f.status === 'verified')?.id
+    if (!factorId) { setPwBusy(false); setPwErr(t('settings.pw.email_only')); return }
+    const { data: ch, error: e2 } = await probe.auth.mfa.challenge({ factorId })
+    if (e2 || !ch) { setPwBusy(false); setPwErr(e2?.message ?? t('settings.pw.badcode')); return }
+    const { error: e3 } = await probe.auth.mfa.verify({ factorId, challengeId: ch.id, code: pwCode.replace(/\D/g, '') })
+    if (e3) { setPwBusy(false); setPwErr(t('settings.pw.badcode')); return }
+    const { error: e4 } = await probe.auth.updateUser({ password: pwNew })
+    await probe.auth.signOut()
+    setPwBusy(false)
+    if (e4) { setPwErr(e4.message); return }
+    toast('ok', t('settings.pw.done'))
+    await supabase.auth.signOut()
+    navigate('/login')
+  }
 
   const persist = async () => {
     if (!profile) return
@@ -165,6 +199,23 @@ export default function Settings() {
                 <Button variant="ghost" className="btn-sm flex-1" onClick={() => setConfirmReset(false)}>{t('common.cancel')}</Button>
               </div>
             </div>
+          )}
+        </Card>
+
+        <Card className="card-pad">
+          <SectionTitle kicker={<Lock /> as any} title={t('settings.pw.title')} />
+          {factors.some((f) => f.status === 'verified') ? (
+            <div className="grid gap-3">
+              <Field label={t('settings.pw.current')} htmlFor="pwcur"><Input id="pwcur" type="password" autoComplete="current-password" value={pwCur} onChange={(e) => setPwCur(e.target.value)} /></Field>
+              <Field label={t('settings.pw.new')} htmlFor="pwnew"><Input id="pwnew" type="password" autoComplete="new-password" minLength={10} value={pwNew} onChange={(e) => setPwNew(e.target.value)} /></Field>
+              <Field label={t('settings.pw.code')} htmlFor="pwcode"><Input id="pwcode" inputMode="numeric" autoComplete="one-time-code" value={pwCode} onChange={(e) => setPwCode(e.target.value)} /></Field>
+              <p className="text-[10px] leading-relaxed text-chrome-faint">{t('settings.pw.hint')}</p>
+              {pwErr && <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200">{pwErr}</div>}
+              <Button onClick={changePassword} loading={pwBusy}
+                disabled={!pwCur || pwNew.length < 10 || pwCode.replace(/\D/g, '').length !== 6}>{t('settings.pw.save')}</Button>
+            </div>
+          ) : (
+            <p className="text-[11px] leading-relaxed text-chrome-faint">{t('settings.pw.email_only')}</p>
           )}
         </Card>
 
