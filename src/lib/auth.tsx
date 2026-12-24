@@ -41,6 +41,13 @@ export function detectRecoveryIntent(): boolean {
     const url = `${window.location.search}${window.location.hash}`
     if (/[?&#]recovery=1/.test(url) || /[?&#]type=recovery/.test(url)) {
       sessionStorage.setItem(RECOVERY_KEY, '1')
+      // Drop the marker from the address so a reload after the password is set does not
+      // put the user back into recovery.
+      if (window.location.search.indexOf('recovery=1') !== -1) {
+        const u = new URL(window.location.href)
+        u.searchParams.delete('recovery')
+        window.history.replaceState(null, '', u.pathname + u.search + u.hash)
+      }
       return true
     }
   } catch { /* storage unavailable */ }
@@ -196,6 +203,8 @@ export function useAuth() {
 }
 
 export async function signInWithPassword(email: string, password: string) {
+  // A normal sign-in ends any pending password-recovery routing.
+  clearRecoveryIntent()
   return supabase.auth.signInWithPassword({ email, password })
 }
 
