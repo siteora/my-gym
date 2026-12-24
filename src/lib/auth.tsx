@@ -14,7 +14,9 @@ type AuthCtx = {
   mfaRequired: boolean
   mfaMethod: 'totp' | 'email'
   emailVerified: boolean
+  recovery: boolean
   markEmailVerified: () => void
+  clearRecovery: () => void
   refresh: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -29,6 +31,26 @@ function readAmr(token: string | undefined): string | null {
   } catch { return null }
 }
 
+const RECOVERY_KEY = 'mygym.recovery'
+
+// A password-recovery link comes back to the site root (Supabase drops the #/route
+// fragment), so the intent is recorded here from the URL before the router runs.
+export function detectRecoveryIntent(): boolean {
+  try {
+    if (sessionStorage.getItem(RECOVERY_KEY) === '1') return true
+    const url = `${window.location.search}${window.location.hash}`
+    if (/[?&#]recovery=1/.test(url) || /[?&#]type=recovery/.test(url)) {
+      sessionStorage.setItem(RECOVERY_KEY, '1')
+      return true
+    }
+  } catch { /* storage unavailable */ }
+  return false
+}
+
+export function clearRecoveryIntent() {
+  try { sessionStorage.removeItem(RECOVERY_KEY) } catch { /* storage unavailable */ }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -37,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [hasVerifiedFactor, setHasVerifiedFactor] = useState(false)
   const [mfaMethod, setMfaMethod] = useState<'totp' | 'email'>('totp')
   const [emailVerified, setEmailVerified] = useState<boolean>(() => sessionStorage.getItem('mygym.email2fa') === '1')
+  const [recovery, setRecovery] = useState<boolean>(() => detectRecoveryIntent())
 
   const loadEverything = useCallback(async () => {
     const { data: sessionData } = await supabase.auth.getSession()
@@ -95,7 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Email method: an emailed link only completes the second step when this tab already
     // passed the password step. A link on its own is a single step, so it is refused here
     // rather than granted access.
-    if (method === 'email' && readAmr(s.access_token) === 'otp') {
+    const inRecovery = (() => { try { return sessionStorage.getItem(RECOVERY_KEY) === '1' } catch { return false } })()
+    if (!inRecovery && method === 'email' && readAmr(s.access_token) === 'otp') {
       const pending = sessionStorage.getItem('mygym.pending_email2fa')
       const arrivedByLink = sessionStorage.getItem('mygym.magiclink') === '1'
       if (arrivedByLink && pending !== s.user.id) {
@@ -128,7 +152,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEmailVerified(true)
   }, [])
 
+  const clearRecovery = useCallback(() => {
+    clearRecoveryIntent()
+    setRecovery(false)
+  }, [])
+
   const signOut = useCallback(async () => {
+    clearRecoveryIntent()
+    setRecovery(false)
     sessionStorage.removeItem('mygym.email2fa')
     setEmailVerified(false)
     await supabase.auth.signOut()
@@ -148,10 +179,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       : (!hasVerifiedFactor || (aal.currentLevel === 'aal1' && aal.nextLevel === 'aal2'))),
     mfaMethod,
     emailVerified,
+    recovery,
     markEmailVerified,
+    clearRecovery,
     refresh: loadEverything,
     signOut,
-  }), [session, profile, loading, aal, hasVerifiedFactor, mfaMethod, emailVerified, markEmailVerified, loadEverything, signOut])
+  }), [session, profile, loading, aal, hasVerifiedFactor, mfaMethod, emailVerified, recovery, markEmailVerified, clearRecovery, loadEverything, signOut])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
@@ -188,7 +221,9 @@ export async function signUpWithInvite(args: {
 
 export async function sendReset(email: string) {
   return supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/#/reset-password`,
+    // Supabase drops a #/route fragment from the redirect address, so mark the intent
+    // with a query param that survives the round trip.
+    redirectTo: `${window.location.origin}/?recovery=1`,
   })
 }
 

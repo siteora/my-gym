@@ -30,10 +30,13 @@ function FullLoader() {
 }
 
 function Protected({ children, adminOnly = false }: { children: ReactNode; adminOnly?: boolean }) {
-  const { session, profile, loading, mfaRequired, hasVerifiedFactor, mfaMethod } = useAuth()
+  const { session, profile, loading, mfaRequired, hasVerifiedFactor, mfaMethod, recovery } = useAuth()
   const { t } = useI18n()
   if (loading) return <FullLoader />
   if (!session) return <Navigate to="/login" replace />
+  // A recovery session may only set a new password. Every other route, including the
+  // second step, stays closed to it until the password is set and the user signs in.
+  if (recovery) return <Navigate to="/reset-password" replace />
   if (mfaRequired) {
     const target = mfaMethod === 'email' ? '/mfa/email' : hasVerifiedFactor ? '/mfa' : '/mfa/setup'
     return <Navigate to={target} replace />
@@ -54,8 +57,9 @@ function Protected({ children, adminOnly = false }: { children: ReactNode; admin
 }
 
 function PublicOnly({ children }: { children: ReactNode }) {
-  const { session, loading, mfaRequired, hasVerifiedFactor, mfaMethod } = useAuth()
+  const { session, loading, mfaRequired, hasVerifiedFactor, mfaMethod, recovery } = useAuth()
   if (loading) return <FullLoader />
+  if (session && recovery) return <Navigate to="/reset-password" replace />
   if (session && !mfaRequired) return <Navigate to="/app" replace />
   if (session && mfaRequired) {
     const target = mfaMethod === 'email' ? '/mfa/email' : hasVerifiedFactor ? '/mfa' : '/mfa/setup'
@@ -65,8 +69,9 @@ function PublicOnly({ children }: { children: ReactNode }) {
 }
 
 function LandingRoute() {
-  const { session, loading, mfaRequired, hasVerifiedFactor, mfaMethod } = useAuth()
+  const { session, loading, mfaRequired, hasVerifiedFactor, mfaMethod, recovery } = useAuth()
   if (loading) return <FullLoader />
+  if (session && recovery) return <Navigate to="/reset-password" replace />
   if (session && !mfaRequired) return <Navigate to="/app" replace />
   if (session && mfaRequired) {
     const target = mfaMethod === 'email' ? '/mfa/email' : hasVerifiedFactor ? '/mfa' : '/mfa/setup'

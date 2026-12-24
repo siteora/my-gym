@@ -4,7 +4,7 @@ import { ArrowLeft, Mail, KeyRound, ShieldCheck, Languages, AlertCircle } from '
 import { Logo, LogoMark } from '../components/Logo'
 import { Button, Field, Input, Card } from '../components/ui'
 import { useI18n } from '../lib/i18n'
-import { signInWithPassword, signInWithMagicLink, signUpWithInvite, sendReset, checkInvitation } from '../lib/auth'
+import { signInWithPassword, signInWithMagicLink, signUpWithInvite, sendReset, checkInvitation, useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -221,6 +221,7 @@ export function ForgotPage() {
 export function ResetPasswordPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const { session, loading, clearRecovery } = useAuth()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -230,14 +231,27 @@ export function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
     if (error) { setErr(error.message); return }
+    // The link's session exists only to set this password. Close it so the user signs in
+    // again with the new password and still passes the second step.
+    clearRecovery()
+    await supabase.auth.signOut()
     setOk(true)
-    setTimeout(() => navigate('/app'), 1200)
+    setTimeout(() => navigate('/login'), 2000)
   }
+  const usable = Boolean(session)
   return (
     <AuthShell title={t('auth.newpass.title')}>
       {ok ? (
         <div className="space-y-3">
           <div className="rounded-xl border border-neon/25 bg-neon/10 px-3.5 py-3 text-xs text-neon">{t('auth.newpass.done')}</div>
+          <div className="text-xs text-chrome-muted">{t('auth.newpass.signin')}</div>
+        </div>
+      ) : loading ? (
+        <div className="text-xs text-chrome-muted">{t('common.loading')}</div>
+      ) : !usable ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-3 text-xs text-amber-200">{t('auth.newpass.expired')}</div>
+          <Link to="/forgot-password" className="btn-ghost w-full">{t('auth.newpass.request')}</Link>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
