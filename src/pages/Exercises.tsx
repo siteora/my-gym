@@ -19,6 +19,20 @@ const DIFFICULTIES = ['beginner', 'intermediate', 'advanced']
 
 const pretty = (slug?: string | null) => (slug ? slug.replace(/^[a-z]+\./, '').replace(/[_.]+/g, ' ') : '')
 
+// Library sections, in the order a person trains. Every exercise lands in exactly one.
+const GROUPS: { key: string; ar: string; en: string }[] = [
+  { key: 'chest', ar: 'الصدر', en: 'Chest' },
+  { key: 'back', ar: 'الظهر', en: 'Back' },
+  { key: 'shoulders', ar: 'الأكتاف', en: 'Shoulders' },
+  { key: 'legs', ar: 'الأرجل', en: 'Legs' },
+  { key: 'arms', ar: 'الذراعين', en: 'Arms' },
+  { key: 'abs', ar: 'البطن', en: 'Core' },
+  { key: 'glutes', ar: 'المؤخرة', en: 'Glutes' },
+  { key: 'full_body', ar: 'الجسم كامل', en: 'Full body' },
+]
+const GROUP_AR: Record<string, string> = Object.fromEntries(GROUPS.map((g) => [g.key, g.ar]))
+const GROUP_EN: Record<string, string> = Object.fromEntries(GROUPS.map((g) => [g.key, g.en]))
+
 export default function Exercises() {
   const { t, lang } = useI18n()
   const { profile } = useAuth()
@@ -60,6 +74,24 @@ export default function Exercises() {
   }, [load])
 
   const name = (e: Exercise) => e.name_en || e.name_ar
+
+  // Sections come from the rows already narrowed by search and filters, so a narrow
+  // result collapses the sections it empties instead of leaving bare headers.
+  const sections = useMemo(() => {
+    const buckets = new Map<string, Exercise[]>()
+    for (const g of GROUPS) buckets.set(g.key, [])
+    const other: Exercise[] = []
+    for (const e of rows) {
+      const bucket = buckets.get(e.muscle_group ?? '')
+      if (bucket) bucket.push(e)
+      else other.push(e)
+    }
+    const out = GROUPS
+      .map((g) => ({ ...g, items: buckets.get(g.key) ?? [] }))
+      .filter((g) => g.items.length > 0)
+    if (other.length) out.push({ key: 'other', ar: 'أخرى', en: 'Other', items: other })
+    return out
+  }, [rows])
   const altName = (_e: Exercise) => ''
   const isAdmin = profile?.role === 'admin'
 
@@ -106,7 +138,9 @@ export default function Exercises() {
 
   const catLabel = (slug: string) => {
     const c = cats.find((x) => x.slug === slug)
-    return c ? (lang === 'ar' ? c.name_ar : c.name_en) : slug.replace(/^[a-z]+\./, '').replace(/[_.]+/g, ' ')
+    if (c) return lang === 'ar' ? c.name_ar : c.name_en
+    const group = lang === 'ar' ? GROUP_AR[slug] : GROUP_EN[slug]
+    return group ?? pretty(slug)
   }
 
   return (
@@ -153,8 +187,16 @@ export default function Exercises() {
       {loading ? <Spinner label={t('common.loading')} /> : rows.length === 0 ? (
         <EmptyState title={t('ex.empty')} body={t('ex.subtitle')} />
       ) : (
-        <div className="grid gap-3 stagger sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {rows.map((e) => (
+        <div className="space-y-7">
+          {sections.map((sec) => (
+            <section key={sec.key} className="space-y-3">
+              <div className="flex items-center gap-3">
+                <h2 className="font-display text-base font-700 text-chrome">{lang === 'ar' ? sec.ar : sec.en}</h2>
+                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] tabular-nums text-chrome-muted">{sec.items.length}</span>
+                <div className="h-px min-w-0 flex-1 bg-white/[0.06]" />
+              </div>
+              <div className="grid gap-3 stagger sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {sec.items.map((e) => (
             <div key={e.id} className="glass glass-hover overflow-hidden">
               <button onClick={() => openDetail(e)} className="block w-full text-start">
                 {e.image_url ? (
@@ -184,6 +226,9 @@ export default function Exercises() {
                 <button onClick={() => openDetail(e)} className="text-[11px] text-chrome-faint hover:text-neon">{t('ex.details')}</button>
               </div>
             </div>
+          ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
