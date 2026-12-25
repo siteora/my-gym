@@ -29,7 +29,16 @@ const GROUPS: { key: string; ar: string; en: string }[] = [
   { key: 'abs', ar: 'البطن', en: 'Core' },
   { key: 'glutes', ar: 'المؤخرة', en: 'Glutes' },
   { key: 'full_body', ar: 'الجسم كامل', en: 'Full body' },
+  { key: 'cardio', ar: 'الكارديو', en: 'Cardio' },
+  { key: 'stretching', ar: 'الإطالة', en: 'Stretching' },
 ]
+// The library's muscle_group values roll up into the sections above, so biceps,
+// triceps and forearms all sit under Arms and nothing falls into a stray bucket.
+const SECTION_OF: Record<string, string> = {
+  biceps: 'arms',
+  triceps: 'arms',
+  forearms: 'arms',
+}
 const GROUP_AR: Record<string, string> = Object.fromEntries(GROUPS.map((g) => [g.key, g.ar]))
 const GROUP_EN: Record<string, string> = Object.fromEntries(GROUPS.map((g) => [g.key, g.en]))
 
@@ -82,7 +91,7 @@ export default function Exercises() {
     for (const g of GROUPS) buckets.set(g.key, [])
     const other: Exercise[] = []
     for (const e of rows) {
-      const bucket = buckets.get(e.muscle_group ?? '')
+      const bucket = buckets.get(SECTION_OF[e.muscle_group ?? ''] ?? e.muscle_group ?? '')
       if (bucket) bucket.push(e)
       else other.push(e)
     }

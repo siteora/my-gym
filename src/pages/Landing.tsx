@@ -119,7 +119,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="mt-4 text-center text-[11px] text-chrome-faint">
-          <a href="https://repdb.co" target="_blank" rel="nofollow noopener" className="hover:text-chrome">{t('ex.credit')}</a>
+          <a href="https://github.com/kinetic-place/exercises-db" target="_blank" rel="noopener" className="hover:text-chrome">{t('ex.credit')}</a>
         </div>
       </footer>
     </div>
