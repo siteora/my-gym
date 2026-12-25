@@ -4,6 +4,7 @@ import { Card, Button, Input, Field, Spinner, EmptyState, Badge, useToast } from
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import { equipmentText, muscleText } from '../lib/labels'
+import SplitsSection from '../components/SplitsSection'
 import {
   listExercises, getExercise, listCategories, listFavoriteIds, toggleFavorite,
   saveExercise, deleteExercise,
@@ -164,6 +165,8 @@ export default function Exercises() {
         </div>
         <Button onClick={() => setEditing({ ...emptyForm, is_shared: isAdmin })}><Plus className="h-4 w-4" /> {t('ex.new')}</Button>
       </div>
+
+      <SplitsSection />
 
       <Card className="card-pad space-y-3">
         <div className="relative">

@@ -13,6 +13,7 @@ import Settings from './pages/Settings'
 import Roadmap from './pages/Roadmap'
 import Workouts from './pages/Workouts'
 import Exercises from './pages/Exercises'
+import SplitDetail from './pages/SplitDetail'
 import LogSession from './pages/LogSession'
 import Legal from './pages/Legal'
 import { AdminOverview, AdminMembers, AdminInvitations, AdminAudit } from './pages/Admin'
@@ -99,6 +100,7 @@ export default function App() {
         <Route path="/app/settings" element={<Protected><Settings /></Protected>} />
         <Route path="/app/workouts" element={<Protected><Workouts /></Protected>} />
         <Route path="/app/exercises" element={<Protected><Exercises /></Protected>} />
+        <Route path="/app/splits/:slug" element={<Protected><SplitDetail /></Protected>} />
         <Route path="/app/log/:sessionId" element={<Protected><LogSession /></Protected>} />
         <Route path="/app/roadmap" element={<Protected><Roadmap /></Protected>} />
 
