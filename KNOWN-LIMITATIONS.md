@@ -12,7 +12,8 @@
    records through the app's own read API. This is not a published dataset and the
    app does not rehost the RepDB dataset or its images in bulk; no refactor wanted.
 
-3. Password change inside the app. Settings has no change-password screen; the only
-   route today is the emailed reset link (password -> authenticator code -> new
-   password, because Supabase requires an aal2 session to update a password on an
-   account with a verified factor).
+3. Password change inside the app. Built: Settings now has a change-password card
+   (current password, new password, authenticator code). It verifies the current
+   password and the code on a throwaway client, updates the password from that
+   aal2 session, then signs out so other sessions have to sign in again. The emailed
+   reset link still works as the recovery route when the password is lost.
