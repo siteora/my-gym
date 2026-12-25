@@ -56,22 +56,24 @@ export async function listExercises(opts: { search?: string; category?: string; 
   const cols = opts.category && opts.category !== 'all'
     ? `${EXERCISE_LIST_COLUMNS},exercise_category_links!inner(category_slug)`
     : EXERCISE_LIST_COLUMNS
-  let q = supabase.from('exercises').select(cols).eq('is_enabled', true).order('name_en').limit(opts.limit ?? 120)
+  // The library is bigger than any page of it, so the counter needs the real total:
+  // count: 'exact' reports every matching row, not just the ones this call returns.
+  let q = supabase.from('exercises').select(cols, { count: 'exact' }).eq('is_enabled', true).order('name_en').limit(opts.limit ?? 1000)
   if (opts.category && opts.category !== 'all') q = q.eq('exercise_category_links.category_slug', opts.category)
   if (opts.equipment && opts.equipment !== 'all') q = q.eq('equipment_slug', opts.equipment)
   if (opts.difficulty && opts.difficulty !== 'all') q = q.eq('difficulty', opts.difficulty)
   if (opts.favorites && opts.userId) {
     const { data: favs } = await supabase.from('exercise_favorites').select('exercise_id').eq('user_id', opts.userId)
     const ids = (favs ?? []).map((f: any) => f.exercise_id)
-    if (!ids.length) return { data: [] as Exercise[], error: null }
+    if (!ids.length) return { data: [] as Exercise[], error: null, count: 0 }
     q = q.in('id', ids)
   }
   if (opts.search?.trim()) {
     const s = opts.search.trim().replace(/[%,()]/g, ' ')
     q = q.or(`name_en.ilike.%${s}%,name_ar.ilike.%${s}%`)
   }
-  const { data, error } = await q
-  return { data: (data as unknown as Exercise[]) ?? [], error }
+  const { data, error, count } = await q
+  return { data: (data as unknown as Exercise[]) ?? [], error, count: count ?? null }
 }
 
 export async function getExercise(id: string) {
