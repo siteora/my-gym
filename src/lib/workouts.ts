@@ -7,6 +7,7 @@ export type Exercise = {
   tips_en: string | null; tips_ar: string | null
   mistakes_en: string | null; mistakes_ar: string | null
   image_url: string | null; video_url: string | null
+  video_title?: string | null; video_channel?: string | null
   is_shared: boolean; owner_id: string | null; source: string
   repdb_id?: string | null
   description_en?: string | null
@@ -50,7 +51,7 @@ export type WorkoutSet = {
 }
 
 const EXERCISE_LIST_COLUMNS =
-  'id,slug,name_en,name_ar,muscle_group,equipment,equipment_slug,difficulty,image_url,primary_muscles,secondary_muscles,dataset_category,met,is_shared,owner_id,source,is_enabled'
+  'id,slug,name_en,name_ar,muscle_group,equipment,equipment_slug,difficulty,image_url,video_url,video_title,video_channel,primary_muscles,secondary_muscles,dataset_category,met,is_shared,owner_id,source,is_enabled'
 
 export async function listExercises(opts: { search?: string; category?: string; equipment?: string; difficulty?: string; favorites?: boolean; userId?: string; limit?: number } = {}) {
   const cols = opts.category && opts.category !== 'all'

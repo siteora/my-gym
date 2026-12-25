@@ -315,8 +315,12 @@ export default function Exercises() {
                   </section>
                 )}
                 {open.video_url ? (
-                  <a href={open.video_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-xs text-chrome-muted hover:border-neon/40 hover:text-neon">
-                    <Youtube className="h-4 w-4" /> {t('ex.video')}
+                  <a href={open.video_url} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 px-3 py-2.5 hover:border-neon/40">
+                    <span className="flex items-center gap-2 text-xs text-chrome-muted hover:text-neon">
+                      <Youtube className="h-4 w-4 shrink-0" /> {t('ex.video')}
+                    </span>
+                    {open.video_title && <span dir="auto" className="mt-1 block text-[11px] leading-snug text-chrome">{open.video_title}</span>}
+                    {open.video_channel && <span dir="auto" className="mt-0.5 block text-[10px] text-chrome-faint">{open.video_channel}</span>}
                   </a>
                 ) : (
                   <p className="flex items-center gap-2 rounded-xl border border-white/[0.06] px-3 py-2.5 text-[11px] text-chrome-faint">
