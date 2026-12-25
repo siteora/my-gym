@@ -188,8 +188,14 @@ export default function SplitDetail() {
                   {items.length === 0 && <p className="text-xs text-chrome-faint">{t('sp.no.ex')}</p>}
                   {items.map((row, i) => (
                     <div key={row.id} className="flex items-center gap-2 rounded-xl border border-white/[0.06] px-2.5 py-2">
-                      <span className="min-w-0 flex-1 truncate text-xs text-chrome" dir="ltr">{row.exercises?.name_en ?? '—'}</span>
-                      <span className="shrink-0 text-[10px] text-chrome-faint">{row.sets}×{row.reps}</span>
+                      <span
+                        dir="ltr"
+                        style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                        className="min-w-0 flex-1 text-xs leading-snug text-chrome"
+                      >
+                        {row.exercises?.name_en ?? '—'}
+                      </span>
+                      <span dir="ltr" className="shrink-0 text-[10px] tabular-nums text-chrome-faint">{row.sets}×{row.reps}</span>
                       {editable && (
                         <>
                           <button onClick={() => move(row, -1)} disabled={i === 0} className="text-chrome-faint hover:text-neon disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
