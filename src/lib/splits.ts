@@ -148,3 +148,61 @@ export async function createSplit() {
     .single()
   return { data: (data as unknown as SplitTemplate) ?? null, error }
 }
+
+const PLAN_TYPE: Record<string, string> = {
+  ppl: 'push_pull_legs',
+  'upper-lower': 'upper_lower',
+  'bro-split': 'bro_split',
+  'full-body': 'full_body',
+}
+
+/**
+ * Turns a split's training days into real plans in the plan builder: one plan per
+ * training day, exercises in the split's order with its sets and reps. Rest days
+ * stay rest and produce no plan, and the shared template is never modified.
+ */
+export async function createPlansFromSplit(split: SplitTemplate, userId: string) {
+  const { data: rows } = await listSplitExercises(split.id)
+  const { data: existing } = await supabase
+    .from('workout_plans')
+    .select('name')
+    .eq('owner_id', userId)
+    .eq('archived', false)
+  const taken = new Set((existing ?? []).map((p: { name: string }) => p.name))
+  const created: string[] = []
+
+  for (const d of split.days) {
+    if (d.kind !== 'train') continue
+    const items = rows.filter((r) => r.day === d.day).sort((a, b) => a.position - b.position)
+    if (!items.length) continue
+    let name = `${split.name_ar} — اليوم ${d.day}: ${d.ar}`
+    if (taken.has(name)) {
+      let i = 2
+      while (taken.has(`${name} (${i})`)) i += 1
+      name = `${name} (${i})`
+    }
+    taken.add(name)
+    const { data: plan, error } = await supabase
+      .from('workout_plans')
+      .insert({
+        owner_id: userId,
+        name,
+        split_type: PLAN_TYPE[split.slug] ?? 'custom',
+        description: split.summary_ar ?? null,
+        source_split_id: split.id,
+        source_day: d.day,
+      })
+      .select('id')
+      .single()
+    if (error || !plan) return { created, error }
+    const { error: e2 } = await supabase.from('workout_plan_exercises').insert(
+      items.map((it, i) => ({
+        plan_id: plan.id, exercise_id: it.exercise_id, position: i,
+        sets: it.sets, reps: it.reps, rest_seconds: 90,
+      })),
+    )
+    if (e2) return { created, error: e2 }
+    created.push(name)
+  }
+  return { created, error: null }
+}

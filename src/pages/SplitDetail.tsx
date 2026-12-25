@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Plus, Save, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, ClipboardList, Copy, Plus, Save, Trash2, X } from 'lucide-react'
 import { Badge, Button, Card, Field, Input, Spinner, useToast } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import { muscleText } from '../lib/labels'
 import { listExercises } from '../lib/workouts'
 import {
-  addSplitExercise, deleteSplit, forkSplit, getSplit, listSplitExercises, moveSplitExercise,
+  addSplitExercise, createPlansFromSplit, deleteSplit, forkSplit, getSplit, listSplitExercises, moveSplitExercise,
   removeSplitExercise, setSplitDayKind, updateSplit,
   type SplitExercise, type SplitTemplate,
 } from '../lib/splits'
@@ -25,6 +25,7 @@ export default function SplitDetail() {
   const [openAdd, setOpenAdd] = useState<number | null>(null)
   const [pick, setPick] = useState('')
   const [edit, setEdit] = useState(false)
+  const [building, setBuilding] = useState(false)
 
   const isAdmin = profile?.role === 'admin'
   const editable = !!split && (split.owner_id === profile?.id || isAdmin)
@@ -95,6 +96,17 @@ export default function SplitDetail() {
     load()
   }
 
+  const buildPlans = async () => {
+    if (!split || !profile) return
+    setBuilding(true)
+    const { created, error } = await createPlansFromSplit(split, profile.id)
+    setBuilding(false)
+    if (error) { toast('err', error.message); return }
+    if (!created.length) { toast('err', t('sp.toplan.none')); return }
+    toast('ok', `${t('sp.toplan.done')} ${created.length}`)
+    nav('/app/workouts')
+  }
+
   const saveMeta = async (patch: Partial<SplitTemplate>) => {
     if (!split) return
     const { error } = await updateSplit(split.id, patch)
@@ -137,6 +149,7 @@ export default function SplitDetail() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button onClick={buildPlans} loading={building}><ClipboardList className="h-4 w-4" /> {t('sp.toplan')}</Button>
             {split.is_shared && <Button variant="ghost" onClick={customize}><Copy className="h-4 w-4" /> {t('sp.customize')}</Button>}
             {editable && <Button variant="ghost" onClick={() => setEdit((v) => !v)}><Save className="h-4 w-4" /> {t('sp.edit')}</Button>}
             {editable && <Button variant="ghost" onClick={destroy}><Trash2 className="h-4 w-4" /> {t('sp.delete')}</Button>}
