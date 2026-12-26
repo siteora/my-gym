@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Mail, KeyRound, ShieldCheck, Languages, AlertCircle } from 'lucide-react'
+import { ArrowLeft, KeyRound, ShieldCheck, Languages, AlertCircle } from 'lucide-react'
 import { Logo, LogoMark } from '../components/Logo'
 import { Button, Field, Input, Card } from '../components/ui'
 import { useI18n } from '../lib/i18n'
-import { signInWithPassword, signInWithMagicLink, signUpWithInvite, sendReset, checkInvitation, useAuth } from '../lib/auth'
+import { signInWithPassword, signUpWithInvite, sendReset, checkInvitation, useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -59,7 +59,6 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [magicSent, setMagicSent] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -68,15 +67,6 @@ export function LoginPage() {
     setBusy(false)
     if (error) { setErr(error.message); return }
     navigate('/app')
-  }
-
-  const magic = async () => {
-    if (!email.trim()) { setErr(t('auth.email')); return }
-    setErr(''); setBusy(true)
-    const { error } = await signInWithMagicLink(email.trim())
-    setBusy(false)
-    if (error) { setErr(error.message); return }
-    setMagicSent(true)
   }
 
   return (
@@ -90,13 +80,11 @@ export function LoginPage() {
           <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" />
         </Field>
         {err && <ErrorNote text={err} />}
-        {magicSent && <div className="rounded-xl border border-neon/25 bg-neon/10 px-3.5 py-2.5 text-xs text-neon">{t('auth.magic.sent')}</div>}
         <Button type="submit" loading={busy} className="w-full">{t('auth.signin')}</Button>
       </form>
-      <div className="mt-4 flex items-center justify-between text-xs">
-        <button onClick={magic} className="flex items-center gap-1.5 text-chrome-muted hover:text-neon"><Mail className="h-3.5 w-3.5" /> {t('auth.magic')}</button>
-        <Link to="/forgot-password" className="text-chrome-muted hover:text-neon">{t('auth.forgot')}</Link>
-      </div>
+      {/* Members cannot receive email from this project, so the sign-in-link and
+          password-reset entry points are not shown here. The /forgot-password route
+          still exists for the owner, who can reach it directly. */}
       <div className="my-5 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-chrome-faint">
         <span className="h-px flex-1 bg-white/[0.08]" /><span>or</span><span className="h-px flex-1 bg-white/[0.08]" />
       </div>
