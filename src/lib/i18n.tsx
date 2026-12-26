@@ -94,7 +94,7 @@ const ar1: Record<string, string> = {
   'auth.fullname': 'الاسم الكامل',
   'auth.create': 'إنشاء الحساب',
   'auth.creating': 'جارٍ الإنشاء…',
-  'auth.created': 'تم إنشاء الحساب. افتح بريدك لتأكيد العنوان ثم سجّل الدخول.',
+  'auth.created': 'تم إنشاء الحساب. الخطوة التالية تشغيل تطبيق مصادقة لحماية الحساب، ثم الدخول.',
   'auth.terms': 'أوافق على شروط الخدمة وسياسة الخصوصية',
   'auth.reset.title': 'استعادة كلمة المرور',
   'auth.reset.subtitle': 'سنرسل رابط إعادة التعيين إلى بريدك.',
@@ -132,8 +132,8 @@ const ar1: Record<string, string> = {
   'settings.security.method.totp': 'تطبيق مصادقة (TOTP)',
   'settings.security.method.email': 'كود على البريد',
   'auth.mfa.error': 'الكود غير صحيح',
-  'auth.verify.title': 'تأكيد البريد',
-  'auth.verify.body': 'أرسلنا رابط تأكيد إلى بريدك. بعد التأكيد يمكنك تسجيل الدخول.',
+  'auth.verify.title': 'تم إنشاء الحساب',
+  'auth.verify.body': 'الخطوة التالية هي تشغيل تطبيق مصادقة مثل Google Authenticator، وستفتح معك مباشرة.',
   'auth.suspended': 'هذا الحساب موقوف. تواصل مع الإدارة.',
 }
 const ar2: Record<string, string> = {
@@ -493,7 +493,7 @@ const en: Record<string, string> = {
   'auth.fullname': 'Full name',
   'auth.create': 'Create account',
   'auth.creating': 'Creating…',
-  'auth.created': 'Account created. Open your email to confirm the address, then sign in.',
+  'auth.created': 'Account created. Next comes your authenticator app to protect the account, then you are in.',
   'auth.terms': 'I agree to the Terms of Service and Privacy Policy',
   'auth.reset.title': 'Reset password',
   'auth.reset.subtitle': 'We will email you a reset link.',
@@ -531,8 +531,8 @@ const en: Record<string, string> = {
   'settings.security.method.totp': 'Authenticator app (TOTP)',
   'settings.security.method.email': 'Email code',
   'auth.mfa.error': 'That code is not correct',
-  'auth.verify.title': 'Confirm your email',
-  'auth.verify.body': 'We sent a confirmation link to your email. Sign in once confirmed.',
+  'auth.verify.title': 'Account created',
+  'auth.verify.body': 'The next step is setting up an authenticator app such as Google Authenticator. It opens with you now.',
   'auth.suspended': 'This account is suspended. Contact the admin.',
 }
 const en2: Record<string, string> = {
