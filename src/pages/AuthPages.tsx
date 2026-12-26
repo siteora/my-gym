@@ -159,7 +159,7 @@ export function RegisterPage() {
         <Field label={t('auth.email')} htmlFor="remail">
           <Input id="remail" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field label={t('auth.password')} htmlFor="rpass" hint="10+ characters">
+        <Field label={t('auth.password')} htmlFor="rpass" hint={t('auth.pass.hint')}>
           <Input id="rpass" type="password" required minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <label className="flex items-start gap-2.5 text-[11px] leading-relaxed text-chrome-muted">

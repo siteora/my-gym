@@ -142,15 +142,9 @@ export function MfaSetupPage() {
         {err && <ErrorNote text={err} />}
         <Button type="submit" loading={busy} className="w-full"><ShieldCheck className="h-4 w-4" /> {t('auth.mfa.verify')}</Button>
       </form>
-      <button onClick={async () => {
-        const { data: u } = await supabase.auth.getUser()
-        if (!u.user) return
-        await supabase.rpc('set_mfa_method', { p_method: 'email' })
-        await refresh()
-        navigate('/mfa/email')
-      }} className="mt-4 flex w-full items-center justify-center gap-1.5 text-xs text-chrome-muted hover:text-neon">
-        <Mail className="h-3.5 w-3.5" /> {t('auth.mfa.email.use')}
-      </button>
+      {/* The email-code alternative is not offered: this project has no mail delivery
+          for members, so it would promise a code that never arrives. The /mfa/email
+          route stays for the owner. */}
     </AuthShell>
   )
 }
