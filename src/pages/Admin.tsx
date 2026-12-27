@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Users, Dumbbell, Ticket, Activity, ShieldOff, ShieldCheck, Copy, Plus, Ban, ScrollText } from 'lucide-react'
+import { Users, Dumbbell, Ticket, Activity, ShieldOff, ShieldCheck, Copy, Plus, Ban, ScrollText, KeyRound, X } from 'lucide-react'
 import { Card, Stat, Spinner, SectionTitle, Badge, Button, EmptyState, useToast, Input, Field } from '../components/ui'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -54,6 +54,10 @@ export function AdminMembers() {
   const toast = useToast()
   const [rows, setRows] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
+  const [pwFor, setPwFor] = useState<Profile | null>(null)
+  const [pwValue, setPwValue] = useState('')
+  const [pwBusy, setPwBusy] = useState(false)
+  const [pwErr, setPwErr] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -76,6 +80,19 @@ export function AdminMembers() {
     const { error } = await supabase.rpc('admin_reset_mfa', { p_user: id })
     if (error) { toast('err', error.message); return }
     toast('ok', '2FA reset'); load()
+  }
+
+  const openPassword = (p: Profile) => { setPwFor(p); setPwValue(''); setPwErr('') }
+
+  const savePassword = async () => {
+    if (!pwFor) return
+    if (pwValue.length < 10) { setPwErr(t('admin.members.password.short')); return }
+    setPwBusy(true); setPwErr('')
+    const { error } = await supabase.rpc('admin_set_member_password', { p_user: pwFor.id, p_password: pwValue })
+    setPwBusy(false)
+    if (error) { setPwErr(error.message); return }
+    toast('ok', t('admin.members.password.done'))
+    setPwFor(null); setPwValue('')
   }
 
   if (loading) return <Spinner label={t('common.loading')} />
@@ -116,6 +133,7 @@ export function AdminMembers() {
                         {p.role !== 'admin' && (p.status === 'active'
                           ? <button onClick={() => setStatus(p.id, 'suspended')} className="btn-ghost btn-sm"><Ban className="h-3 w-3" /> {t('admin.members.suspend')}</button>
                           : <button onClick={() => setStatus(p.id, 'active')} className="btn-ghost btn-sm"><ShieldCheck className="h-3 w-3" /> {t('admin.members.activate')}</button>)}
+                        <button onClick={() => openPassword(p)} className="btn-ghost btn-sm"><KeyRound className="h-3 w-3" /> {t('admin.members.password')}</button>
                         <button onClick={() => resetMfa(p.id)} className="btn-ghost btn-sm"><ShieldOff className="h-3 w-3" /> 2FA</button>
                       </div>
                     </td>
@@ -126,6 +144,31 @@ export function AdminMembers() {
           </div>
         )}
       </Card>
+
+      {pwFor && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-6" onClick={() => setPwFor(null)}>
+          <div className="w-full max-w-md rounded-t-2xl border border-white/10 bg-ink-900 p-5 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="kicker mb-1">{t('admin.members.password.title')}</div>
+                <p className="text-sm text-chrome">{pwFor.full_name || pwFor.email}</p>
+              </div>
+              <button onClick={() => setPwFor(null)} className="btn-ghost btn-sm" aria-label={t('common.cancel')}><X className="h-4 w-4" /></button>
+            </div>
+            <p className="mt-3 text-[11px] leading-relaxed text-chrome-faint">{t('admin.members.password.body')}</p>
+            <div className="mt-4">
+              <Field label={t('admin.members.password.new')} htmlFor="adminpw">
+                <Input id="adminpw" type="text" autoComplete="new-password" value={pwValue} onChange={(e) => setPwValue(e.target.value)} />
+              </Field>
+            </div>
+            {pwErr && <div className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-2.5 text-xs text-amber-200">{pwErr}</div>}
+            <div className="mt-4 flex gap-2">
+              <Button className="flex-1" onClick={savePassword} loading={pwBusy} disabled={pwValue.length < 10}>{t('admin.members.password.save')}</Button>
+              <Button variant="ghost" className="flex-1" onClick={() => setPwFor(null)}>{t('common.cancel')}</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

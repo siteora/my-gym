@@ -75,7 +75,7 @@ export default function Settings() {
     const { error: e1 } = await probe.auth.signInWithPassword({ email, password: pwCur })
     if (e1) { setPwBusy(false); setPwErr(t('settings.pw.wrong')); return }
     const factorId = factors.find((f) => f.status === 'verified')?.id
-    if (!factorId) { setPwBusy(false); setPwErr(t('settings.pw.email_only')); return }
+    if (!factorId) { setPwBusy(false); setPwErr(t('settings.pw.no_factor')); return }
     const { data: ch, error: e2 } = await probe.auth.mfa.challenge({ factorId })
     if (e2 || !ch) { setPwBusy(false); setPwErr(e2?.message ?? t('settings.pw.badcode')); return }
     const { error: e3 } = await probe.auth.mfa.verify({ factorId, challengeId: ch.id, code: pwCode.replace(/\D/g, '') })
@@ -125,14 +125,13 @@ export default function Settings() {
   }
 
   const chooseMethod = async (m: 'totp' | 'email') => {
-    if (!profile) return
+    if (!profile || m !== 'totp') return
     setMethod(m)
     const { error } = await supabase.rpc('set_mfa_method', { p_method: m })
     if (error) { toast('err', error.message); return }
     localStorage.setItem('mygym.mfa_method', m)
     sessionStorage.removeItem('mygym.email2fa')
     toast('ok', t('common.saved'))
-    if (m === 'email') navigate('/mfa/email')
   }
 
   const resetMfa = async () => {
@@ -172,7 +171,7 @@ export default function Settings() {
         <Card className="card-pad">
           <SectionTitle kicker={<ShieldCheck /> as any} title={t('settings.security')} />
           <div className={`rounded-xl border px-3.5 py-2.5 text-xs ${factors.some((f) => f.status === 'verified') ? 'border-neon/25 bg-neon/10 text-neon' : 'border-amber-400/25 bg-amber-400/10 text-amber-200'}`}>
-            {method === 'email' ? t('settings.security.email_on') : factors.some((f) => f.status === 'verified') ? t('settings.security.enrolled') : t('settings.security.none')}
+            {factors.some((f) => f.status === 'verified') ? t('settings.security.enrolled') : t('settings.security.none')}
           </div>
           <div className="mt-4 text-[11px] uppercase tracking-[0.18em] text-chrome-faint">{t('settings.security.method')}</div>
           <p className="mt-1 text-[10px] text-chrome-faint">{t('settings.security.method.hint')}</p>
@@ -180,10 +179,6 @@ export default function Settings() {
             <button onClick={() => chooseMethod('totp')}
               className={`rounded-xl border px-3 py-2 text-start text-xs ${method === 'totp' ? 'border-neon/40 bg-neon/10 text-neon' : 'border-white/10 text-chrome-muted'}`}>
               {t('settings.security.method.totp')}
-            </button>
-            <button onClick={() => chooseMethod('email')}
-              className={`rounded-xl border px-3 py-2 text-start text-xs ${method === 'email' ? 'border-neon/40 bg-neon/10 text-neon' : 'border-white/10 text-chrome-muted'}`}>
-              {t('settings.security.method.email')}
             </button>
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-chrome-faint">{t('settings.security.body')}</p>
@@ -215,7 +210,7 @@ export default function Settings() {
                 disabled={!pwCur || pwNew.length < 10 || pwCode.replace(/\D/g, '').length !== 6}>{t('settings.pw.save')}</Button>
             </div>
           ) : (
-            <p className="text-[11px] leading-relaxed text-chrome-faint">{t('settings.pw.email_only')}</p>
+            <p className="text-[11px] leading-relaxed text-chrome-faint">{t('settings.pw.need_setup')}</p>
           )}
         </Card>
 
