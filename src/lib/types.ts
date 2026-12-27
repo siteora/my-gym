@@ -9,6 +9,7 @@ export type Profile = {
   weight_kg: number | null
   fitness_goal: string | null
   language: 'ar' | 'en'
+  gender: 'male' | 'female' | null
   email: string | null
   onboarding_completed: boolean
   tour_completed: boolean

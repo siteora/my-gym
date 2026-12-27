@@ -143,6 +143,7 @@ export default function SplitDetail() {
             {summary(split) && <p className="mt-2 max-w-2xl text-sm text-chrome-muted">{summary(split)}</p>}
             <div className="mt-3 flex flex-wrap gap-1.5">
               <Badge tone={split.is_shared ? 'default' : 'gold'}>{split.is_shared ? t('sp.shared') : t('sp.mine')}</Badge>
+              <Badge>{t(`sp.audience.${split.audience}`)}</Badge>
               <Badge>{split.days.filter((d) => d.kind === 'train').length} {t('sp.train.days')}</Badge>
               <Badge>{split.days.filter((d) => d.kind === 'rest').length} {t('sp.rest.days')}</Badge>
               {split.focus.map((m) => <Badge key={m}>{muscleText(m, lang)}</Badge>)}
@@ -167,6 +168,16 @@ export default function SplitDetail() {
             <Field label={t('sp.name.en')}><Input defaultValue={split.name_en} onBlur={(e) => saveMeta({ name_en: e.target.value })} /></Field>
             <Field label={t('sp.summary.ar')}><Input defaultValue={split.summary_ar ?? ''} onBlur={(e) => saveMeta({ summary_ar: e.target.value })} /></Field>
             <Field label={t('sp.summary.en')}><Input defaultValue={split.summary_en ?? ''} onBlur={(e) => saveMeta({ summary_en: e.target.value })} /></Field>
+            <Field label={t('sp.audience.label')}>
+              <div className="grid grid-cols-3 gap-2">
+                {(['male', 'female', 'all'] as const).map((a) => (
+                  <button key={a} onClick={() => saveMeta({ audience: a })}
+                    className={`rounded-xl border px-2 py-2 text-xs ${split.audience === a ? 'border-neon/40 bg-neon/10 text-neon' : 'border-white/10 text-chrome-muted'}`}>
+                    {t(`sp.audience.${a}`)}
+                  </button>
+                ))}
+              </div>
+            </Field>
           </div>
         )}
         {!editable && <p className="mt-3 text-[11px] text-chrome-faint">{t('sp.locked')}</p>}

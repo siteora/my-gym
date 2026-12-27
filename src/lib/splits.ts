@@ -16,6 +16,7 @@ export type SplitTemplate = {
   enabled: boolean
   forked_from: string | null
   sort_order: number
+  audience: 'male' | 'female' | 'all'
 }
 
 export type SplitExercise = {
@@ -29,15 +30,22 @@ export type SplitExercise = {
   exercises?: { name_en: string; name_ar: string; muscle_group: string | null; image_url: string | null } | null
 }
 
-const COLS = 'id,slug,name_en,name_ar,summary_en,summary_ar,days,focus,owner_id,is_shared,enabled,forked_from,sort_order'
+const COLS = 'id,slug,name_en,name_ar,summary_en,summary_ar,days,focus,owner_id,is_shared,enabled,forked_from,sort_order,audience'
 
 /** Shared templates plus this member's own copies. Disabled shared templates stay out of the list. */
-export async function listSplits(userId?: string) {
+/** Shared templates for this member's audience, plus this member's own copies. */
+export async function listSplits(userId?: string, audience?: 'male' | 'female', isAdmin = false) {
   let q = supabase.from('split_templates').select(COLS).order('sort_order').order('name_en')
   const { data, error } = await q
   if (error) return { data: [] as SplitTemplate[], error }
   const rows = (data ?? []) as unknown as SplitTemplate[]
-  const visible = rows.filter((t) => (t.is_shared ? t.enabled : t.owner_id === userId))
+  const mine = audience ?? 'male'
+  const visible = rows.filter((t) => {
+    if (t.owner_id === userId) return true
+    if (!t.is_shared || !t.enabled) return false
+    if (isAdmin) return true
+    return t.audience === mine || t.audience === 'all'
+  })
   return { data: visible, error: null }
 }
 
@@ -76,6 +84,7 @@ export async function forkSplit(source: SplitTemplate, userId: string) {
       enabled: true,
       forked_from: source.id,
       sort_order: 999,
+      audience: source.audience,
     })
     .select(COLS)
     .single()
@@ -136,14 +145,14 @@ export async function setSplitDayKind(t: SplitTemplate, day: number, kind: 'trai
 }
 
 /** A new shared template for the admin to fill in. */
-export async function createSplit() {
+export async function createSplit(audience: 'male' | 'female' | 'all' = 'male') {
   const slug = `custom-${Math.random().toString(36).slice(2, 8)}`
   const days: SplitDay[] = Array.from({ length: 7 }, (_, i) => ({
     day: i + 1, en: `Day ${i + 1}`, ar: `اليوم ${i + 1}`, kind: i < 3 ? 'train' : 'rest', muscles: [],
   }))
   const { data, error } = await supabase
     .from('split_templates')
-    .insert({ slug, name_en: 'New split', name_ar: 'تقسيم جديد', days, focus: [], is_shared: true, enabled: true, sort_order: 100 })
+    .insert({ slug, name_en: 'New split', name_ar: 'تقسيم جديد', days, focus: [], is_shared: true, enabled: true, sort_order: 100, audience })
     .select(COLS)
     .single()
   return { data: (data as unknown as SplitTemplate) ?? null, error }

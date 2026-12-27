@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Download, Trash2, Bell, Lock, Globe, Volume2, Moon, ShieldCheck, KeyRound } from 'lucide-react'
+import { Download, Trash2, Bell, Lock, Globe, Volume2, Moon, ShieldCheck, KeyRound, Dumbbell, Sparkles } from 'lucide-react'
 import { Card, Button, Field, Input, SectionTitle, Spinner, useToast } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js'
 
 export default function Settings() {
   const { t, lang, setLang } = useI18n()
-  const { profile, session } = useAuth()
+  const { profile, session, refresh } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
@@ -87,6 +87,14 @@ export default function Settings() {
     toast('ok', t('settings.pw.done'))
     await supabase.auth.signOut()
     navigate('/login')
+  }
+
+  const setGender = async (g: 'male' | 'female') => {
+    if (!profile || profile.gender === g) return
+    const { error } = await supabase.rpc('set_my_gender', { p_gender: g })
+    if (error) { toast('err', error.message); return }
+    await refresh()
+    toast('ok', t('common.saved'))
   }
 
   const persist = async () => {
@@ -212,6 +220,20 @@ export default function Settings() {
           ) : (
             <p className="text-[11px] leading-relaxed text-chrome-faint">{t('settings.pw.need_setup')}</p>
           )}
+        </Card>
+
+        <Card className="card-pad">
+          <SectionTitle kicker={<Dumbbell /> as any} title={t('settings.gender.title')} />
+          <p className="text-[11px] leading-relaxed text-chrome-faint">{t('settings.gender.body')}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {(['male', 'female'] as const).map((g) => (
+              <button key={g} onClick={() => setGender(g)}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${profile?.gender === g ? 'border-neon/40 bg-neon/10 text-neon' : 'border-white/10 text-chrome-muted'}`}>
+                {g === 'male' ? <Dumbbell className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {t(g === 'male' ? 'gender.male' : 'gender.female')}
+              </button>
+            ))}
+          </div>
         </Card>
 
         <Card className="card-pad">

@@ -18,10 +18,10 @@ export default function SplitsSection() {
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await listSplits(profile?.id)
+    const { data } = await listSplits(profile?.id, profile?.gender ?? 'male', profile?.role === 'admin')
     setRows(data)
     setLoading(false)
-  }, [profile?.id])
+  }, [profile?.id, profile?.gender, profile?.role])
 
   useEffect(() => { load() }, [load])
 
@@ -37,8 +37,8 @@ export default function SplitsSection() {
     nav(`/app/splits/${data.id}`)
   }
 
-  const addTemplate = async () => {
-    const { data, error } = await createSplit()
+  const addTemplate = async (audience: 'male' | 'female') => {
+    const { data, error } = await createSplit(audience)
     if (error || !data) { toast('err', error?.message ?? t('sp.error')); return }
     nav(`/app/splits/${data.id}`)
   }
@@ -51,7 +51,12 @@ export default function SplitsSection() {
           <h2 className="font-display text-lg font-700 text-chrome">{t('sp.title')}</h2>
           <p className="mt-1 text-xs text-chrome-muted">{t('sp.subtitle')}</p>
         </div>
-        {isAdmin && <Button variant="ghost" onClick={addTemplate}><Plus className="h-4 w-4" /> {t('sp.new')}</Button>}
+        {isAdmin && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => addTemplate('male')}><Plus className="h-4 w-4" /> {t('sp.new')} · {t('sp.audience.male')}</Button>
+            <Button variant="ghost" onClick={() => addTemplate('female')}><Plus className="h-4 w-4" /> {t('sp.new')} · {t('sp.audience.female')}</Button>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -67,7 +72,10 @@ export default function SplitsSection() {
               <div key={s.id} className="glass glass-hover flex flex-col overflow-hidden p-4">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-display text-sm font-700 leading-snug text-chrome">{name(s)}</h3>
-                  {!s.is_shared && <Badge tone="gold">{t('sp.mine')}</Badge>}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {s.is_shared && <Badge tone="default">{t(`sp.audience.${s.audience}`)}</Badge>}
+                    {!s.is_shared && <Badge tone="gold">{t('sp.mine')}</Badge>}
+                  </div>
                 </div>
                 {summary(s) && (
                   <p className="mt-2 text-[11px] leading-relaxed text-chrome-muted" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>

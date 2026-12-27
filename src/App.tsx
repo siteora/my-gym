@@ -14,6 +14,7 @@ import Roadmap from './pages/Roadmap'
 import Workouts from './pages/Workouts'
 import Exercises from './pages/Exercises'
 import SplitDetail from './pages/SplitDetail'
+import GenderChoice from './pages/GenderChoice'
 import LogSession from './pages/LogSession'
 import Legal from './pages/Legal'
 import { AdminOverview, AdminMembers, AdminInvitations, AdminAudit } from './pages/Admin'
@@ -53,6 +54,8 @@ function Protected({ children, adminOnly = false }: { children: ReactNode; admin
       </div>
     )
   }
+  // Members pick their track once, before anything else. Admins keep their existing view.
+  if (profile.role !== 'admin' && !profile.gender) return <Navigate to="/choose-gender" replace />
   if (adminOnly && profile.role !== 'admin') return <Navigate to="/app" replace />
   return <AppShell>{children}</AppShell>
 }
@@ -81,6 +84,18 @@ function LandingRoute() {
   return <Landing />
 }
 
+/** The choice screen is only for a signed-in member who has no track yet. */
+function GenderRoute() {
+  const { session, profile, loading, mfaRequired, recovery } = useAuth()
+  if (loading) return <FullLoader />
+  if (!session) return <Navigate to="/login" replace />
+  if (recovery) return <Navigate to="/reset-password" replace />
+  if (mfaRequired) return <Navigate to="/mfa" replace />
+  if (!profile) return <FullLoader />
+  if (profile.gender || profile.role === 'admin') return <Navigate to="/app" replace />
+  return <GenderChoice />
+}
+
 export default function App() {
   return (
     <HashRouter>
@@ -93,6 +108,7 @@ export default function App() {
         <Route path="/mfa" element={<MfaChallengePage />} />
         <Route path="/mfa/setup" element={<MfaSetupPage />} />
         <Route path="/mfa/email" element={<EmailOtpPage />} />
+        <Route path="/choose-gender" element={<GenderRoute />} />
         <Route path="/legal/:kind" element={<Legal />} />
 
         <Route path="/app" element={<Protected><Dashboard /></Protected>} />
