@@ -7,7 +7,7 @@ export default {
         ink: { 950: '#080B0A', 900: '#0B100E', 850: '#111715', 800: '#161D1A', 700: '#1D2622' },
         neon: { DEFAULT: '#25E6A0', dim: '#17B37B', deep: '#0C3A2A' },
         gold: { DEFAULT: '#D6B875', dim: '#B99A5B', deep: '#3A3020' },
-        chrome: { DEFAULT: '#F1F3F2', muted: '#929B96', faint: '#6B7472' },
+        chrome: { DEFAULT: '#F1F3F2', muted: '#929B96', faint: '#7E8884' },
       },
       fontWeight: { 600: '600', 700: '700', 800: '800' },
       fontFamily: {
