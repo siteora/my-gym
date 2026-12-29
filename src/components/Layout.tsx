@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, User, Settings, Map, ShieldCheck, Users, Ticket, ScrollText, Dumbbell, LibraryBig,
-  LogOut, ChevronLeft, ChevronRight, Languages, Menu, X,
+  LogOut, ChevronLeft, ChevronRight, Languages, Menu, X, LifeBuoy,
 } from 'lucide-react'
 import { NotificationsBell } from './NotificationsBell'
 import { Logo, LogoMark } from './Logo'
@@ -21,12 +21,14 @@ function useNav() {
     { to: '/app/profile', label: t('nav.profile'), icon: <User className="h-[18px] w-[18px]" /> },
     { to: '/app/settings', label: t('nav.settings'), icon: <Settings className="h-[18px] w-[18px]" /> },
     { to: '/app/roadmap', label: t('nav.roadmap'), icon: <Map className="h-[18px] w-[18px]" /> },
+    { to: '/app/support', label: t('nav.support'), icon: <LifeBuoy className="h-[18px] w-[18px]" /> },
   ]
   const admin: Item[] = profile?.role === 'admin' ? [
     { to: '/admin', label: t('nav.overview'), icon: <ShieldCheck className="h-[18px] w-[18px]" />, end: true },
     { to: '/admin/members', label: t('nav.members'), icon: <Users className="h-[18px] w-[18px]" /> },
     { to: '/admin/invitations', label: t('nav.invitations'), icon: <Ticket className="h-[18px] w-[18px]" /> },
     { to: '/admin/audit', label: t('nav.audit'), icon: <ScrollText className="h-[18px] w-[18px]" /> },
+    { to: '/admin/support', label: t('nav.support'), icon: <LifeBuoy className="h-[18px] w-[18px]" /> },
   ] : []
   return { member, admin }
 }

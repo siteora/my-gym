@@ -3,7 +3,9 @@ import { Users, Dumbbell, Ticket, Activity, ShieldOff, ShieldCheck, Copy, Plus, 
 import { Card, Stat, Spinner, SectionTitle, Badge, Button, EmptyState, useToast, Input, Field } from '../components/ui'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/auth'
 import type { AuditRow, Invitation, Profile } from '../lib/types'
+import { addReply, listAllTickets, listReplies, setTicketStatus, type Reply, type Ticket as SupportTicket } from '../lib/support'
 
 export function AdminOverview() {
   const { t } = useI18n()
@@ -477,6 +479,127 @@ export function AdminAudit() {
             <div className="mt-3">
               <div className="mb-1 text-[11px] uppercase tracking-[0.14em] text-chrome-faint">{t('admin.audit.changes')}</div>
               <pre className="max-h-52 overflow-auto rounded-xl bg-black/40 p-3 text-[11px] text-chrome-muted">{JSON.stringify(detail.changed_fields ?? {}, null, 2)}</pre>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+
+export function AdminSupport() {
+  const { t } = useI18n()
+  const toast = useToast()
+  const [rows, setRows] = useState<SupportTicket[]>([])
+  const [filter, setFilter] = useState<string>('open')
+  const [open, setOpen] = useState<SupportTicket | null>(null)
+  const [replies, setReplies] = useState<Reply[]>([])
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const { profile } = useAuth()
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    const { data, error } = await listAllTickets()
+    if (error) toast('err', error.message)
+    setRows(data); setLoading(false)
+  }, [toast])
+  useEffect(() => { void load() }, [load])
+
+  async function openTicket(tk: SupportTicket) {
+    setOpen(tk)
+    const { data } = await listReplies(tk.id)
+    setReplies(data)
+  }
+
+  async function send() {
+    if (!open || !profile || !body.trim()) return
+    setBusy(true)
+    const { error } = await addReply(open.id, profile.id, body.trim(), true)
+    setBusy(false)
+    if (error) { toast('err', error.message); return }
+    setBody('')
+    const { data } = await listReplies(open.id)
+    setReplies(data)
+    await load()
+  }
+
+  async function changeStatus(status: SupportTicket['status']) {
+    if (!open) return
+    const { error } = await setTicketStatus(open.id, status)
+    if (error) { toast('err', error.message); return }
+    toast('ok', t('common.saved'))
+    setOpen({ ...open, status })
+    await load()
+  }
+
+  const shown = filter === 'all' ? rows : rows.filter((r) => r.status === filter)
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="kicker mb-1">{t('admin.title')}</div>
+          <h1 className="font-display text-2xl font-700 text-chrome">{t('nav.support')}</h1>
+          <p className="mt-1 text-sm text-chrome-muted">{t('admin.support.subtitle')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <select className="input !w-auto !py-1.5 text-xs" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            {['open', 'in_progress', 'resolved', 'closed', 'all'].map((s) => (
+              <option key={s} value={s}>{s === 'all' ? t('admin.audit.all') : t(`sup.status.${s}`)}</option>
+            ))}
+          </select>
+          <Button variant="ghost" onClick={load} loading={loading}>{t('admin.audit.refresh')}</Button>
+        </div>
+      </div>
+
+      {loading ? <Spinner label={t('common.loading')} /> : shown.length === 0 ? (
+        <Card><div className="p-6"><EmptyState title={t('admin.support.empty')} icon={<Ticket className="h-5 w-5" />} /></div></Card>
+      ) : (
+        <div className="space-y-2">
+          {shown.map((tk) => (
+            <button key={tk.id} onClick={() => openTicket(tk)} className="glass glass-hover flex w-full items-center justify-between gap-3 px-4 py-3 text-start">
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-chrome">{tk.subject}</span>
+                <span className="block text-[11px] text-chrome-faint">{new Date(tk.updated_at).toLocaleString()} · {tk.priority}</span>
+              </span>
+              <Badge tone={tk.status === 'open' ? 'warn' : tk.status === 'in_progress' ? 'gold' : 'good'}>{t(`sup.status.${tk.status}`)}</Badge>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {open && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setOpen(null)}>
+          <div className="glass max-h-[85vh] w-full max-w-lg overflow-auto p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="kicker mb-1">{t('admin.support.ticket')}</div>
+                <h2 className="font-display text-base font-700 text-chrome">{open.subject}</h2>
+              </div>
+              <button onClick={() => setOpen(null)} className="text-chrome-faint hover:text-chrome"><X className="h-4 w-4" /></button>
+            </div>
+            <p className="whitespace-pre-wrap rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm text-chrome-muted">{open.message}</p>
+            <div className="mt-3 space-y-2">
+              {replies.map((r) => (
+                <div key={r.id} className={`rounded-xl border px-3 py-2 text-xs ${r.is_admin ? 'border-neon/25 bg-neon/[0.06] text-chrome' : 'border-white/10 text-chrome-muted'}`}>
+                  <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-chrome-faint">{r.is_admin ? t('sup.team') : t('sup.member')}</div>
+                  <p className="whitespace-pre-wrap">{r.body}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <Field label={t('sup.reply')}>
+                <textarea className="input min-h-[80px]" value={body} onChange={(e) => setBody(e.target.value)} />
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button onClick={send} loading={busy} disabled={!body.trim()}>{t('sup.send')}</Button>
+              {(['in_progress', 'resolved', 'closed'] as const).map((s) => (
+                <Button key={s} variant="ghost" onClick={() => changeStatus(s)}>{t(`sup.status.${s}`)}</Button>
+              ))}
             </div>
           </div>
         </div>

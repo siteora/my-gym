@@ -14,10 +14,11 @@ import Roadmap from './pages/Roadmap'
 import Workouts from './pages/Workouts'
 import Exercises from './pages/Exercises'
 import SplitDetail from './pages/SplitDetail'
+import Support from './pages/Support'
 import GenderChoice from './pages/GenderChoice'
 import LogSession from './pages/LogSession'
 import Legal from './pages/Legal'
-import { AdminOverview, AdminMembers, AdminInvitations, AdminAudit } from './pages/Admin'
+import { AdminOverview, AdminMembers, AdminInvitations, AdminAudit, AdminSupport } from './pages/Admin'
 
 function FullLoader() {
   const { t } = useI18n()
@@ -119,11 +120,13 @@ export default function App() {
         <Route path="/app/splits/:slug" element={<Protected><SplitDetail /></Protected>} />
         <Route path="/app/log/:sessionId" element={<Protected><LogSession /></Protected>} />
         <Route path="/app/roadmap" element={<Protected><Roadmap /></Protected>} />
+        <Route path="/app/support" element={<Protected><Support /></Protected>} />
 
         <Route path="/admin" element={<Protected adminOnly><AdminOverview /></Protected>} />
         <Route path="/admin/members" element={<Protected adminOnly><AdminMembers /></Protected>} />
         <Route path="/admin/invitations" element={<Protected adminOnly><AdminInvitations /></Protected>} />
         <Route path="/admin/audit" element={<Protected adminOnly><AdminAudit /></Protected>} />
+        <Route path="/admin/support" element={<Protected adminOnly><AdminSupport /></Protected>} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
