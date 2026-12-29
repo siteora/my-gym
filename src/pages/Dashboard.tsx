@@ -13,7 +13,7 @@ import { LogoMark } from '../components/Logo'
 type Session = { id: string; name: string | null; started_at: string; completed_at: string | null; total_volume_kg: number }
 
 export default function Dashboard() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { profile } = useAuth()
   const navigate = useNavigate()
   const [plans, setPlans] = useState<Plan[]>([])
@@ -30,6 +30,7 @@ export default function Dashboard() {
   const [streak, setStreak] = useState({ current: 0, longest: 0 })
   const [latestWeight, setLatestWeight] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [awards, setAwards] = useState<{ code: string; name_ar: string; name_en: string; points: number; earned_at: string }[]>([])
 
   useEffect(() => {
     const id = setTimeout(() => setWelcome(false), 1400)
@@ -85,6 +86,10 @@ export default function Dashboard() {
         longest: Number((streakRes.data as any)?.longest_streak ?? 0),
       })
       setLatestWeight(weightRes.data?.weight_kg ?? null)
+      const { data: ach } = await supabase.from('user_achievements')
+        .select('earned_at,achievements(code,name_ar,name_en,points)')
+        .eq('user_id', profile.id).order('earned_at', { ascending: false })
+      setAwards(((ach ?? []) as any[]).map((r) => ({ ...(r.achievements ?? {}), earned_at: r.earned_at })).filter((a) => a.code))
       } catch (e) {
         // A failed fetch must never leave the page on the loading state.
         if (alive) setError((e as Error)?.message || 'load failed')
@@ -188,6 +193,20 @@ export default function Dashboard() {
               <Card className="card-pad">
                 <SectionTitle kicker={t('dash.progress')} title={latestWeight ? `${latestWeight} kg` : t('dash.progress.empty')} />
                 <p className="text-xs text-chrome-muted">{latestWeight ? 'Latest recorded body weight' : t('dash.progress.empty')}</p>
+              </Card>
+              <Card className="card-pad">
+                <SectionTitle kicker={t('dash.achievements')} title={String(awards.length)} />
+                {awards.length === 0 ? (
+                  <p className="text-xs text-chrome-muted">{t('dash.achievements.empty')}</p>
+                ) : (
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {awards.map((a) => (
+                      <li key={a.code} className="rounded-full border border-gold/35 bg-gold/10 px-2.5 py-1 text-[11px] text-gold">
+                        {lang === 'ar' ? a.name_ar : a.name_en} · {a.points}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Card>
             </div>
           </div>
