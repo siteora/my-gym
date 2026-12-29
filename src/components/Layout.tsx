@@ -138,8 +138,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-ink-950/85 backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {member.slice(0, 4).map((i) => (
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {[member[0], member[1], member[2], member.find((m) => m.to === '/app/challenges') ?? member[3], member[3]].filter(Boolean).map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end}
               className={({ isActive }) => `flex flex-col items-center gap-1 py-3 text-[10px] ${isActive ? 'text-neon' : 'text-chrome-faint'}`}>
               {i.icon}
