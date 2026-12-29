@@ -15,6 +15,7 @@ import Workouts from './pages/Workouts'
 import Exercises from './pages/Exercises'
 import SplitDetail from './pages/SplitDetail'
 import Support from './pages/Support'
+import Challenges from './pages/Challenges'
 import GenderChoice from './pages/GenderChoice'
 import LogSession from './pages/LogSession'
 import Legal from './pages/Legal'
@@ -121,6 +122,7 @@ export default function App() {
         <Route path="/app/log/:sessionId" element={<Protected><LogSession /></Protected>} />
         <Route path="/app/roadmap" element={<Protected><Roadmap /></Protected>} />
         <Route path="/app/support" element={<Protected><Support /></Protected>} />
+        <Route path="/app/challenges" element={<Protected><Challenges /></Protected>} />
 
         <Route path="/admin" element={<Protected adminOnly><AdminOverview /></Protected>} />
         <Route path="/admin/members" element={<Protected adminOnly><AdminMembers /></Protected>} />

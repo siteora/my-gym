@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, User, Settings, Map, ShieldCheck, Users, Ticket, ScrollText, Dumbbell, LibraryBig,
-  LogOut, ChevronLeft, ChevronRight, Languages, Menu, X, LifeBuoy,
+  LogOut, ChevronLeft, ChevronRight, Languages, Menu, X, LifeBuoy, Target,
 } from 'lucide-react'
 import { NotificationsBell } from './NotificationsBell'
 import { Logo, LogoMark } from './Logo'
@@ -21,6 +21,7 @@ function useNav() {
     { to: '/app/profile', label: t('nav.profile'), icon: <User className="h-[18px] w-[18px]" /> },
     { to: '/app/settings', label: t('nav.settings'), icon: <Settings className="h-[18px] w-[18px]" /> },
     { to: '/app/roadmap', label: t('nav.roadmap'), icon: <Map className="h-[18px] w-[18px]" /> },
+    { to: '/app/challenges', label: t('nav.challenges'), icon: <Target className="h-[18px] w-[18px]" /> },
     { to: '/app/support', label: t('nav.support'), icon: <LifeBuoy className="h-[18px] w-[18px]" /> },
   ]
   const admin: Item[] = profile?.role === 'admin' ? [
