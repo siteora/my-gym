@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Dumbbell, Flame, Trophy, Droplets, Plus, ArrowRight, Activity, CalendarDays } from 'lucide-react'
 import { Card, Stat, EmptyState, Spinner, SectionTitle, Badge } from '../components/ui'
 import { RestTimer } from '../components/RestTimer'
+import { NutritionCard } from '../components/Nutrition'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -18,6 +19,7 @@ export default function Dashboard() {
   const [plans, setPlans] = useState<Plan[]>([])
   const [starting, setStarting] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
   const [welcome, setWelcome] = useState(true)
   const [week, setWeek] = useState({ sessions: 0, volume: 0 })
   const [totalWorkouts, setTotalWorkouts] = useState(0)
@@ -81,7 +83,7 @@ export default function Dashboard() {
       setLatestWeight(weightRes.data?.weight_kg ?? null)
       setLoading(false)
     })()
-  }, [profile])
+  }, [profile, reloadKey])
 
   const motivations = [t('dash.motivation.1'), t('dash.motivation.2'), t('dash.motivation.3'), t('dash.motivation.4')]
   const line = motivations[new Date().getDate() % motivations.length]
@@ -171,18 +173,7 @@ export default function Dashboard() {
 
             <div className="space-y-4">
               <RestTimer />
-              <Card className="card-pad">
-                <SectionTitle kicker={t('dash.nutrition')} title={`${todayMeals.calories.toLocaleString()} kcal`} />
-                {todayMeals.count === 0 ? (
-                  <EmptyState title={t('dash.nutrition.empty')} icon={<Plus className="h-5 w-5" />} />
-                ) : (
-                  <div className="text-xs text-chrome-muted">{todayMeals.count} meals logged</div>
-                )}
-                <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
-                  <span className="flex items-center gap-2 text-xs text-chrome-muted"><Droplets className="h-3.5 w-3.5 text-neon/80" /> {water} ml</span>
-                  <Badge tone={water >= 2000 ? 'good' : 'default'}>{water >= 2000 ? '✓' : '—'}</Badge>
-                </div>
-              </Card>
+              <NutritionCard onSaved={() => setReloadKey((k) => k + 1)} />
               <Card className="card-pad">
                 <SectionTitle kicker={t('dash.progress')} title={latestWeight ? `${latestWeight} kg` : t('dash.progress.empty')} />
                 <p className="text-xs text-chrome-muted">{latestWeight ? 'Latest recorded body weight' : t('dash.progress.empty')}</p>
