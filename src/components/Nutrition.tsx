@@ -193,6 +193,7 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     setBusy(true)
     try {
       const offlineMealId = newClientId()
+      if (!picked && !(manual && m.name.trim())) throw new Error(t('nut.pickSomething'))
       const mealRow = { id: offlineMealId, client_id: offlineMealId, owner_id: profile.id, meal_date: todayIso(), category }
       let mealId = offlineMealId
       let mealOffline = false
