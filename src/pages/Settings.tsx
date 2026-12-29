@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Download, Trash2, Bell, Lock, Globe, Volume2, Moon, ShieldCheck, KeyRound, Dumbbell, Sparkles } from 'lucide-react'
+import { Download, Trash2, Bell, Lock, Globe, Volume2, Moon, ShieldCheck, KeyRound, Dumbbell, Sparkles, Compass } from 'lucide-react'
 import { Card, Button, Field, Input, SectionTitle, Spinner, useToast } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
@@ -330,6 +330,11 @@ export default function Settings() {
           <p className="mt-3 text-[10px] text-chrome-faint">{t('settings.privacy.note')}</p>
           <div className="mt-5 space-y-2">
             <div className="text-[11px] uppercase tracking-[0.18em] text-chrome-faint">{t('settings.data')}</div>
+            <Button variant="ghost" className="w-full !justify-start" onClick={async () => {
+              if (!profile) return
+              await supabase.from('profiles').update({ tour_completed: false }).eq('id', profile.id)
+              window.location.reload()
+            }}><Compass className="h-4 w-4" /> {t('settings.tour.restart')}</Button>
             <Button variant="ghost" className="w-full !justify-start" onClick={exportData}><Download className="h-4 w-4" /> {t('settings.data.export')}</Button>
             <Button variant="ghost" className="w-full !justify-start" onClick={exportWorkoutsCsv}><Download className="h-4 w-4" /> {t('settings.data.csv')}</Button>
             {!confirmDelete ? (

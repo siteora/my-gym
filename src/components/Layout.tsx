@@ -5,6 +5,7 @@ import {
   LogOut, ChevronLeft, ChevronRight, Languages, Menu, X, LifeBuoy, Target, BarChart3,
 } from 'lucide-react'
 import { NotificationsBell } from './NotificationsBell'
+import { Tour } from './Tour'
 import { Logo, LogoMark } from './Logo'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [tourOff, setTourOff] = useState(false)
   const { member, admin } = useNav()
 
   const doSignOut = async () => { await signOut(); navigate('/') }
@@ -130,6 +132,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-6 sm:px-6 lg:pb-12">{children}</main>
+
+        {profile && profile.role === 'member' && !profile.tour_completed && !tourOff && (
+          <Tour onClose={() => setTourOff(true)} />
+        )}
 
         <footer className="mx-auto w-full max-w-[1180px] px-4 pb-28 text-center text-[11px] text-chrome-faint sm:px-6 lg:pb-8">
           <a href="https://github.com/kinetic-place/exercises-db" target="_blank" rel="noopener" className="hover:text-chrome">{t('ex.credit')}</a>
