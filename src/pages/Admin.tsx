@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Users, Dumbbell, Ticket, Activity, ShieldOff, ShieldCheck, Copy, Plus, Ban, ScrollText, KeyRound, X } from 'lucide-react'
+import { Users, Dumbbell, Ticket, Activity, ShieldOff, ShieldCheck, Copy, Plus, Ban, ScrollText, KeyRound, X, Database, AlertTriangle, Clock } from 'lucide-react'
 import { Card, Stat, Spinner, SectionTitle, Badge, Button, EmptyState, useToast, Input, Field } from '../components/ui'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -7,11 +7,17 @@ import { useAuth } from '../lib/auth'
 import type { AuditRow, Invitation, Profile } from '../lib/types'
 import { addReply, listAllTickets, listReplies, setTicketStatus, type Reply, type Ticket as SupportTicket } from '../lib/support'
 
+type Health = {
+  errors_24h: number; errors_total: number; audit_rows: number; migrations: number
+  users: number; db_size: string; last_backup_at: string | null; last_backup_size: string | null; backups_ok: number
+}
+
 export function AdminOverview() {
   const { t } = useI18n()
   const [loading, setLoading] = useState(true)
   const [s, setS] = useState({ members: 0, active: 0, workouts: 0, week: 0, invites: 0 })
   const [err, setErr] = useState('')
+  const [health, setHealth] = useState<Health | null>(null)
 
   useEffect(() => {
     ;(async () => {
@@ -23,6 +29,8 @@ export function AdminOverview() {
         supabase.from('workout_sessions').select('id', { count: 'exact', head: true }).eq('status', 'completed').gte('started_at', weekStart.toISOString()),
         supabase.from('invitations').select('id', { count: 'exact', head: true }).is('revoked_at', null).gt('expires_at', new Date().toISOString()),
       ])
+      const { data: h } = await supabase.rpc('admin_health')
+      if (h) setHealth(h as Health)
       const e = members.error || active.error || workouts.error || week.error || invites.error
       if (e) setErr(e.message)
       setS({ members: members.count ?? 0, active: active.count ?? 0, workouts: workouts.count ?? 0, week: week.count ?? 0, invites: invites.count ?? 0 })
@@ -47,6 +55,25 @@ export function AdminOverview() {
         <Stat label={t('admin.stat.week')} value={s.week} icon={<Activity className="h-4 w-4" />} />
         <Stat label={t('admin.stat.invites')} value={s.invites} icon={<Ticket className="h-4 w-4" />} />
       </div>
+
+      {health && (
+        <div>
+          <SectionTitle title={t('admin.health.title')} kicker={t('admin.health.hint')} />
+          <div className="grid gap-4 stagger sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label={t('admin.health.errors')} value={health.errors_24h}
+              icon={<AlertTriangle className="h-4 w-4" />} />
+            <Stat label={t('admin.health.backup')} value={health.last_backup_at ? t('admin.health.backup.ok') : t('admin.health.backup.none')}
+              icon={<Clock className="h-4 w-4" />} />
+            <Stat label={t('admin.health.db')} value={health.db_size} icon={<Database className="h-4 w-4" />} />
+            <Stat label={t('admin.health.migrations')} value={health.migrations} icon={<ScrollText className="h-4 w-4" />} />
+          </div>
+          <p className="mt-3 text-[11px] text-chrome-faint">
+            {t('admin.health.lastBackup')} {health.last_backup_at ? new Date(health.last_backup_at).toLocaleString() : t('admin.health.never')}
+            {' · '}{t('admin.health.audit')} {health.audit_rows}
+            {' · '}{t('admin.health.errorsTotal')} {health.errors_total}
+          </p>
+        </div>
+      )}
     </div>
   )
 }
