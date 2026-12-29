@@ -38,8 +38,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!profile) return
+    let alive = true
     ;(async () => {
       setLoading(true); setError('')
+      // Watchdog: a request that never settles must not trap the page on "loading".
+      const wd = setTimeout(() => { if (alive) setLoading(false) }, 12000)
+      try {
       const weekStart = new Date(); weekStart.setDate(weekStart.getDate() - 7)
       const today = new Date().toISOString().slice(0, 10)
 
@@ -81,8 +85,15 @@ export default function Dashboard() {
         longest: Number((streakRes.data as any)?.longest_streak ?? 0),
       })
       setLatestWeight(weightRes.data?.weight_kg ?? null)
-      setLoading(false)
+      } catch (e) {
+        // A failed fetch must never leave the page on the loading state.
+        if (alive) setError((e as Error)?.message || 'load failed')
+      } finally {
+        clearTimeout(wd)
+        if (alive) setLoading(false)
+      }
     })()
+    return () => { alive = false }
   }, [profile, reloadKey])
 
   const motivations = [t('dash.motivation.1'), t('dash.motivation.2'), t('dash.motivation.3'), t('dash.motivation.4')]
