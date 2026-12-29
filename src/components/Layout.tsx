@@ -4,6 +4,7 @@ import {
   LayoutDashboard, User, Settings, Map, ShieldCheck, Users, Ticket, ScrollText, Dumbbell, LibraryBig,
   LogOut, ChevronLeft, ChevronRight, Languages, Menu, X,
 } from 'lucide-react'
+import { NotificationsBell } from './NotificationsBell'
 import { Logo, LogoMark } from './Logo'
 import { useAuth } from '../lib/auth'
 import { useI18n } from '../lib/i18n'
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <NotificationsBell />
             <span className="hidden text-xs text-chrome-muted sm:block">{profile?.full_name || profile?.email}</span>
             <div className="grid h-9 w-9 place-items-center rounded-full border border-neon/25 bg-neon/10 text-xs font-semibold text-neon">
               {(profile?.full_name || profile?.email || 'M').slice(0, 1).toUpperCase()}
