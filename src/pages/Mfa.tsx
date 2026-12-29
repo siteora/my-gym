@@ -4,6 +4,7 @@ import { ShieldCheck, Copy, KeyRound, Mail, Timer } from 'lucide-react'
 import { AuthShell, ErrorNote } from './AuthPages'
 import { Button, Field, Input } from '../components/ui'
 import { useI18n } from '../lib/i18n'
+import { friendlyError } from '../lib/errors'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
@@ -79,7 +80,7 @@ export function MfaSetupPage() {
       }
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'MY GYM' })
       if (cancelled) return
-      if (error) { setErr(error.message); return }
+      if (error) { setErr(friendlyError(error.message, t)); return }
       setFactorId(data.id)
       setQr(data.totp.qr_code)
       setSecret(data.totp.secret)
@@ -90,7 +91,7 @@ export function MfaSetupPage() {
   const verify = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('')
     const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId })
-    if (chErr) { setErr(chErr.message); setBusy(false); return }
+    if (chErr) { setErr(friendlyError(chErr.message, t)); setBusy(false); return }
     const { error } = await supabase.auth.mfa.verify({ factorId, challengeId: ch.id, code: code.trim() })
     if (error) { setErr(t('auth.mfa.error')); setBusy(false); return }
 
@@ -173,7 +174,7 @@ export function MfaChallengePage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('')
     const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId })
-    if (chErr) { setErr(chErr.message); setBusy(false); return }
+    if (chErr) { setErr(friendlyError(chErr.message, t)); setBusy(false); return }
     const { error } = await supabase.auth.mfa.verify({ factorId, challengeId: ch.id, code: code.trim() })
     setBusy(false)
     if (error) { setErr(t('auth.mfa.error')); return }
@@ -186,7 +187,7 @@ export function MfaChallengePage() {
     const hash = await sha256(recovery.trim().toUpperCase())
     const { data, error } = await supabase.rpc('verify_recovery_code', { p_hash: hash })
     setBusy(false)
-    if (error) { setErr(error.message); return }
+    if (error) { setErr(friendlyError(error.message, t)); return }
     if (!data) { setErr(t('auth.mfa.error')); return }
     setRecoveryMsg(t('auth.mfa.recovery.used'))
   }
@@ -243,7 +244,7 @@ export function EmailOtpPage() {
       options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/` },
     })
     setBusy(false)
-    if (error) { setErr(error.message); return }
+    if (error) { setErr(friendlyError(error.message, t)); return }
     setSent(true); setCooldown(60)
   }
 

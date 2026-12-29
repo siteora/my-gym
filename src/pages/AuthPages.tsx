@@ -4,6 +4,7 @@ import { ArrowLeft, KeyRound, ShieldCheck, Languages, AlertCircle } from 'lucide
 import { Logo, LogoMark } from '../components/Logo'
 import { Button, Field, Input, Card } from '../components/ui'
 import { useI18n } from '../lib/i18n'
+import { friendlyError } from '../lib/errors'
 import { signInWithPassword, signUpWithInvite, sendReset, checkInvitation, useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
@@ -65,7 +66,7 @@ export function LoginPage() {
     setErr(''); setBusy(true)
     const { error } = await signInWithPassword(email.trim(), password)
     setBusy(false)
-    if (error) { setErr(error.message); return }
+    if (error) { setErr(friendlyError(error.message, t)); return }
     navigate('/app')
   }
 
@@ -127,7 +128,7 @@ export function RegisterPage() {
     setBusy(true)
     const { error } = await signUpWithInvite({ email: email.trim(), password, fullName: fullName.trim(), inviteCode: code.trim().toUpperCase(), language: 'ar' })
     setBusy(false)
-    if (error) { setErr(error.message); return }
+    if (error) { setErr(friendlyError(error.message, t)); return }
     setDone(true)
   }
 
@@ -186,7 +187,7 @@ export function ForgotPage() {
     e.preventDefault(); setBusy(true); setErr('')
     const { error } = await sendReset(email.trim())
     setBusy(false)
-    if (error) setErr(error.message); else setSent(true)
+    if (error) setErr(friendlyError(error.message, t)); else setSent(true)
   }
   return (
     <AuthShell title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')}>
@@ -218,7 +219,7 @@ export function ResetPasswordPage() {
     e.preventDefault(); setBusy(true); setErr('')
     const { error } = await supabase.auth.updateUser({ password })
     setBusy(false)
-    if (error) { setErr(error.message); return }
+    if (error) { setErr(friendlyError(error.message, t)); return }
     // The link's session exists only to set this password. Close it so the user signs in
     // again with the new password and still passes the second step.
     clearRecovery()

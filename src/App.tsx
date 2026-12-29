@@ -1,5 +1,5 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { AppShell } from './components/Layout'
 import { LogoMark } from './components/Logo'
 import { useAuth } from './lib/auth'
@@ -7,20 +7,26 @@ import { useI18n } from './lib/i18n'
 import Landing from './pages/Landing'
 import { LoginPage, RegisterPage, ForgotPage, ResetPasswordPage } from './pages/AuthPages'
 import { MfaSetupPage, MfaChallengePage, EmailOtpPage } from './pages/Mfa'
-import Dashboard from './pages/Dashboard'
-import Profile from './pages/Profile'
-import Settings from './pages/Settings'
-import Roadmap from './pages/Roadmap'
-import Workouts from './pages/Workouts'
-import Exercises from './pages/Exercises'
-import SplitDetail from './pages/SplitDetail'
-import Support from './pages/Support'
-import Challenges from './pages/Challenges'
-import AdminReports from './pages/AdminReports'
-import GenderChoice from './pages/GenderChoice'
-import LogSession from './pages/LogSession'
-import Legal from './pages/Legal'
-import { AdminOverview, AdminMembers, AdminInvitations, AdminAudit, AdminSupport } from './pages/Admin'
+// Everything behind the shell is split out, so a first visit does not download the
+// whole app (the exercise library alone is the heaviest page).
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Roadmap = lazy(() => import('./pages/Roadmap'))
+const Workouts = lazy(() => import('./pages/Workouts'))
+const Exercises = lazy(() => import('./pages/Exercises'))
+const SplitDetail = lazy(() => import('./pages/SplitDetail'))
+const Support = lazy(() => import('./pages/Support'))
+const Challenges = lazy(() => import('./pages/Challenges'))
+const AdminReports = lazy(() => import('./pages/AdminReports'))
+const GenderChoice = lazy(() => import('./pages/GenderChoice'))
+const LogSession = lazy(() => import('./pages/LogSession'))
+const Legal = lazy(() => import('./pages/Legal'))
+const AdminOverview = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminOverview })))
+const AdminMembers = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminMembers })))
+const AdminInvitations = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminInvitations })))
+const AdminAudit = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminAudit })))
+const AdminSupport = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminSupport })))
 
 function FullLoader() {
   const { t } = useI18n()
@@ -102,6 +108,7 @@ function GenderRoute() {
 export default function App() {
   return (
     <HashRouter>
+      <Suspense fallback={<FullLoader />}>
       <Routes>
         <Route path="/" element={<LandingRoute />} />
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
@@ -134,6 +141,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </HashRouter>
   )
 }
