@@ -274,48 +274,157 @@ export function AdminInvitations() {
 export function AdminAudit() {
   const { t } = useI18n()
   const [rows, setRows] = useState<AuditRow[]>([])
+  const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
+  const [page, setPage] = useState(0)
+  const [size, setSize] = useState(50)
+  const [detail, setDetail] = useState<AuditRow | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [facets, setFacets] = useState<{ actions: string[]; sections: string[]; entities: string[] }>({ actions: [], sections: [], entities: [] })
+  const [f, setF] = useState({ q: '', action: '', section: '', result: '', from: '', to: '' })
 
+  const load = useCallback(async () => {
+    setLoading(true); setErr('')
+    const { data, error } = await supabase.rpc('audit_search', {
+      p_from: f.from ? new Date(f.from + 'T00:00:00').toISOString() : null,
+      p_to: f.to ? new Date(f.to + 'T23:59:59').toISOString() : null,
+      p_action: f.action || null,
+      p_section: f.section || null,
+      p_result: f.result || null,
+      p_query: f.q || null,
+      p_limit: size,
+      p_offset: page * size,
+    })
+    if (error) setErr(error.message)
+    const res = (data ?? {}) as { total?: number; rows?: AuditRow[] }
+    setRows(res.rows ?? []); setTotal(res.total ?? 0); setLoading(false)
+  }, [f, page, size])
+
+  useEffect(() => { load() }, [load])
   useEffect(() => {
     ;(async () => {
-      const { data, error } = await supabase.from('audit_logs')
-        .select('*, profiles(full_name,email)').order('created_at', { ascending: false }).limit(100)
-      if (error) setErr(error.message)
-      setRows((data as unknown as AuditRow[]) ?? [])
-      setLoading(false)
+      const { data } = await supabase.rpc('audit_facets')
+      const d = (data ?? {}) as { actions?: string[]; sections?: string[]; entities?: string[] }
+      setFacets({ actions: d.actions ?? [], sections: d.sections ?? [], entities: d.entities ?? [] })
     })()
   }, [])
 
-  if (loading) return <Spinner label={t('common.loading')} />
+  const pages = Math.max(1, Math.ceil(total / size))
+  const clear = () => { setF({ q: '', action: '', section: '', result: '', from: '', to: '' }); setPage(0) }
+
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      const all: AuditRow[] = []
+      let offset = 0
+      for (let i = 0; i < 25 && all.length < 5000; i++) {
+        const { data, error } = await supabase.rpc('audit_search', {
+          p_from: f.from ? new Date(f.from + 'T00:00:00').toISOString() : null,
+          p_to: f.to ? new Date(f.to + 'T23:59:59').toISOString() : null,
+          p_action: f.action || null,
+          p_section: f.section || null,
+          p_result: f.result || null,
+          p_query: f.q || null,
+          p_limit: 200,
+          p_offset: offset,
+        })
+        if (error) { setErr(error.message); break }
+        const got = ((data ?? {}) as { rows?: AuditRow[] }).rows ?? []
+        all.push(...got); offset += 200
+        if (got.length < 200) break
+      }
+      const head = ['created_at', 'actor_role', 'actor_id', 'action', 'section', 'entity_type', 'entity_id', 'result', 'description']
+      const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+      const csv = [head.join(','), ...all.map((r) => head.map((h) => esc((r as unknown as Record<string, unknown>)[h])).join(','))].join('\n')
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `mygym-audit-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click(); URL.revokeObjectURL(a.href)
+    } finally { setExporting(false) }
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="kicker mb-1">{t('admin.title')}</div>
-        <h1 className="font-display text-2xl font-700 text-chrome">{t('nav.audit')}</h1>
-        <p className="mt-1 text-sm text-chrome-muted">{t('admin.audit.subtitle')}</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="kicker mb-1">{t('admin.title')}</div>
+          <h1 className="font-display text-2xl font-700 text-chrome">{t('nav.audit')}</h1>
+          <p className="mt-1 text-sm text-chrome-muted">{t('admin.audit.subtitle')}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={load} loading={loading}>{t('admin.audit.refresh')}</Button>
+          <Button variant="ghost" onClick={exportCsv} loading={exporting}>{t('admin.audit.export')}</Button>
+        </div>
       </div>
+
+      <Card className="p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label={t('common.search')}>
+            <Input value={f.q} onChange={(e) => { setPage(0); setF({ ...f, q: e.target.value }) }} placeholder={t('admin.audit.searchPh')} />
+          </Field>
+          <Field label={t('admin.audit.action')}>
+            <select className="input" value={f.action} onChange={(e) => { setPage(0); setF({ ...f, action: e.target.value }) }}>
+              <option value="">{t('admin.audit.all')}</option>
+              {facets.actions.map((a) => <option key={a} value={a}>{a}</option>)}
+            </select>
+          </Field>
+          <Field label={t('admin.audit.result')}>
+            <select className="input" value={f.result} onChange={(e) => { setPage(0); setF({ ...f, result: e.target.value }) }}>
+              <option value="">{t('admin.audit.all')}</option>
+              <option value="ok">{t('admin.audit.ok')}</option>
+              <option value="failure">{t('admin.audit.failure')}</option>
+            </select>
+          </Field>
+          <Field label={t('admin.audit.section')}>
+            <select className="input" value={f.section} onChange={(e) => { setPage(0); setF({ ...f, section: e.target.value }) }}>
+              <option value="">{t('admin.audit.all')}</option>
+              {facets.sections.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </Field>
+          <Field label={t('admin.audit.from')}>
+            <Input type="date" value={f.from} onChange={(e) => { setPage(0); setF({ ...f, from: e.target.value }) }} />
+          </Field>
+          <Field label={t('admin.audit.to')}>
+            <Input type="date" value={f.to} onChange={(e) => { setPage(0); setF({ ...f, to: e.target.value }) }} />
+          </Field>
+          <div className="flex items-end gap-2">
+            <Button variant="ghost" onClick={clear}>{t('admin.audit.clear')}</Button>
+          </div>
+          <div className="flex items-end justify-end text-xs text-chrome-muted">
+            {total.toLocaleString()} {t('admin.audit.rows')}
+          </div>
+        </div>
+      </Card>
+
       {err && <div className="rounded-xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-xs text-red-200">{err}</div>}
+
       <Card className="overflow-hidden">
-        {rows.length === 0 ? <div className="p-6"><EmptyState title={t('admin.audit.empty')} icon={<ScrollText className="h-5 w-5" />} /></div> : (
+        {loading ? <div className="p-6"><Spinner label={t('common.loading')} /></div> : rows.length === 0 ? (
+          <div className="p-6"><EmptyState title={t('admin.audit.empty')} icon={<ScrollText className="h-5 w-5" />} /></div>
+        ) : (
           <div className="overflow-x-auto">
-            <table className="admin-table w-full text-sm sm:min-w-[640px]">
+            <table className="admin-table w-full text-sm sm:min-w-[720px]">
               <thead className="border-b border-white/[0.08] text-[11px] uppercase tracking-[0.14em] text-chrome-faint">
                 <tr>
                   <th className="px-4 py-3 text-start">{t('common.date')}</th>
                   <th className="px-4 py-3 text-start">{t('admin.audit.actor')}</th>
                   <th className="px-4 py-3 text-start">{t('admin.audit.action')}</th>
                   <th className="px-4 py-3 text-start">{t('admin.audit.entity')}</th>
+                  <th className="px-4 py-3 text-start">{t('admin.audit.result')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {rows.map((r) => (
-                  <tr key={r.id}>
+                  <tr key={r.id} onClick={() => setDetail(r)} className="cursor-pointer hover:bg-white/[0.03]">
                     <td data-label={t('common.date')} className="px-4 py-3 text-xs text-chrome-faint sm:whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
-                    <td data-label={t('admin.audit.actor')} className="px-4 py-3 text-xs text-chrome-muted">{r.profiles?.full_name || r.profiles?.email || r.actor_role || '—'}</td>
+                    <td data-label={t('admin.audit.actor')} className="px-4 py-3 text-xs text-chrome-muted">{r.actor_role || '—'}</td>
                     <td data-label={t('admin.audit.action')} className="break-all px-4 py-3 font-mono text-[11px] text-neon/90">{r.action}</td>
                     <td data-label={t('admin.audit.entity')} className="px-4 py-3 text-xs text-chrome-muted">{r.entity_type}{r.entity_id ? ` · ${r.entity_id.slice(0, 8)}` : ''}</td>
+                    <td data-label={t('admin.audit.result')} className="px-4 py-3 text-xs">
+                      <Badge tone={r.result === 'failure' ? 'bad' : 'good'}>{r.result === 'failure' ? t('admin.audit.failure') : t('admin.audit.ok')}</Badge>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -323,6 +432,55 @@ export function AdminAudit() {
           </div>
         )}
       </Card>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-chrome-muted">
+        <div className="flex items-center gap-2">
+          <span>{t('admin.audit.pageSize')}</span>
+          <select className="input !w-20 !py-1" value={size} onChange={(e) => { setPage(0); setSize(Number(e.target.value)) }}>
+            {[25, 50, 100, 200].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>{t('admin.audit.prev')}</Button>
+          <span>{page + 1} / {pages}</span>
+          <Button variant="ghost" onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page + 1 >= pages}>{t('admin.audit.next')}</Button>
+        </div>
+      </div>
+
+      {detail && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setDetail(null)}>
+          <div className="glass w-full max-w-lg p-5" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <div className="kicker mb-1">{t('admin.audit.detail')}</div>
+                <div className="break-all font-mono text-sm text-neon">{detail.action}</div>
+              </div>
+              <button onClick={() => setDetail(null)} className="text-chrome-faint hover:text-chrome"><X className="h-4 w-4" /></button>
+            </div>
+            <dl className="space-y-2 text-xs">
+              {([
+                ['id', detail.id],
+                [t('common.date'), new Date(detail.created_at).toLocaleString()],
+                [t('admin.audit.actor'), `${detail.actor_role || '—'}${detail.actor_id ? ' · ' + detail.actor_id : ''}`],
+                [t('admin.audit.entity'), `${detail.entity_type || '—'}${detail.entity_id ? ' · ' + detail.entity_id : ''}`],
+                [t('admin.audit.result'), detail.result || 'ok'],
+                ['description', detail.description || '—'],
+                ['section', detail.section || '—'],
+                ['correlation_id', detail.correlation_id || '—'],
+              ] as [string, string][]).map(([k, v]) => (
+                <div key={k} className="flex gap-3 border-b border-white/5 pb-2">
+                  <dt className="w-28 shrink-0 text-chrome-faint">{k}</dt>
+                  <dd className="break-all text-chrome-muted">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-3">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.14em] text-chrome-faint">{t('admin.audit.changes')}</div>
+              <pre className="max-h-52 overflow-auto rounded-xl bg-black/40 p-3 text-[11px] text-chrome-muted">{JSON.stringify(detail.changed_fields ?? {}, null, 2)}</pre>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

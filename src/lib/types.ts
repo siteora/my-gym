@@ -36,7 +36,14 @@ export type AuditRow = {
   action: string
   entity_type: string | null
   entity_id: string | null
-  changed_fields: Record<string, unknown>
+  changed_fields: Record<string, unknown> | null
+  context: Record<string, unknown> | null
   created_at: string
+  result?: string | null
+  section?: string | null
+  description?: string | null
+  ip?: string | null
+  user_agent?: string | null
+  correlation_id?: string | null
   profiles?: { full_name: string | null; email: string | null } | null
 }
