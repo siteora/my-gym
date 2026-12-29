@@ -126,6 +126,39 @@ export default function Settings() {
     URL.revokeObjectURL(a.href)
   }
 
+  // Workout history as CSV: sessions with their sets, straight from the member's own rows.
+  const exportWorkoutsCsv = async () => {
+    if (!profile) return
+    const { data: sessions, error } = await supabase.from('workout_sessions')
+      .select('id,name,status,started_at,completed_at,total_volume_kg')
+      .eq('owner_id', profile.id).order('started_at', { ascending: false })
+    if (error) { toast('err', error.message); return }
+    const ids = (sessions ?? []).map((s: any) => s.id)
+    let sets: any[] = []
+    if (ids.length) {
+      const { data } = await supabase.from('workout_sets')
+        .select('session_id,exercise_id,set_number,reps,weight_kg,completed_at').in('session_id', ids)
+      sets = data ?? []
+    }
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const head = ['session_started_at', 'session_name', 'status', 'total_volume_kg', 'set_number', 'exercise_id', 'reps', 'weight_kg', 'set_completed_at']
+    const rows = [] as string[]
+    for (const s of sessions ?? []) {
+      const mine = sets.filter((x) => x.session_id === (s as any).id)
+      if (!mine.length) rows.push([s.started_at, s.name, s.status, s.total_volume_kg, '', '', '', '', ''].map(esc).join(','))
+      for (const st of mine) {
+        rows.push([s.started_at, s.name, s.status, s.total_volume_kg, st.set_number, st.exercise_id, st.reps, st.weight_kg, st.completed_at].map(esc).join(','))
+      }
+    }
+    const csv = [head.join(','), ...rows].join('\n')
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `mygym-workouts-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
   const requestDeletion = async () => {
     const { error } = await supabase.rpc('request_account_deletion', { p_reason: 'requested from settings' })
     if (error) { toast('err', error.message); return }
@@ -298,6 +331,7 @@ export default function Settings() {
           <div className="mt-5 space-y-2">
             <div className="text-[11px] uppercase tracking-[0.18em] text-chrome-faint">{t('settings.data')}</div>
             <Button variant="ghost" className="w-full !justify-start" onClick={exportData}><Download className="h-4 w-4" /> {t('settings.data.export')}</Button>
+            <Button variant="ghost" className="w-full !justify-start" onClick={exportWorkoutsCsv}><Download className="h-4 w-4" /> {t('settings.data.csv')}</Button>
             {!confirmDelete ? (
               <Button variant="danger" className="w-full !justify-start" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" /> {t('settings.data.delete')}</Button>
             ) : (
