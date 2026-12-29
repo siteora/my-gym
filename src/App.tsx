@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { AppShell } from './components/Layout'
+import { OfflineBanner } from './components/OfflineBanner'
 import { LogoMark } from './components/Logo'
 import { useAuth } from './lib/auth'
 import { useI18n } from './lib/i18n'
@@ -108,6 +109,7 @@ function GenderRoute() {
 export default function App() {
   return (
     <HashRouter>
+      <OfflineBanner />
       <Suspense fallback={<FullLoader />}>
       <Routes>
         <Route path="/" element={<LandingRoute />} />

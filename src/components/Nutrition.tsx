@@ -4,6 +4,7 @@ import { Button, Field, Input, useToast } from './ui'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
+import { enqueue, isNetworkError, newClientId } from '../lib/offline'
 
 type Food = {
   id: string
@@ -69,9 +70,14 @@ export function NutritionCard({ onSaved }: { onSaved?: () => void }) {
   async function addWater(ml: number) {
     if (!profile) return
     setBusy(true)
-    const { error } = await supabase.from('water_logs').insert({ owner_id: profile.id, log_date: todayIso(), amount_ml: ml })
+    const row = { owner_id: profile.id, log_date: todayIso(), amount_ml: ml, client_id: newClientId() }
+    const { error } = await supabase.from('water_logs').insert(row)
     setBusy(false)
-    if (error) return toast('err', error.message)
+    if (error) {
+      // No connection: keep the glass and send it when the device is back online.
+      if (isNetworkError(error)) { enqueue('water_logs', [row]); toast('ok', t('off.offline')); return }
+      return toast('err', error.message)
+    }
     await load(); onSaved?.()
   }
 
@@ -186,16 +192,22 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     if (!profile) return
     setBusy(true)
     try {
+      const offlineMealId = newClientId()
+      const mealRow = { id: offlineMealId, client_id: offlineMealId, owner_id: profile.id, meal_date: todayIso(), category }
+      let mealId = offlineMealId
+      let mealOffline = false
       const { data: meal, error: mealErr } = await supabase.from('meals')
-        .insert({ owner_id: profile.id, meal_date: todayIso(), category })
-        .select('id').single()
-      if (mealErr) throw mealErr
+        .insert(mealRow).select('id').single()
+      if (mealErr) {
+        if (!isNetworkError(mealErr)) throw mealErr
+        mealOffline = true
+      } else if (meal?.id) mealId = meal.id as string
 
       const rows = [] as Record<string, unknown>[]
       if (picked) {
         const k = Number(qty) || 1
         rows.push({
-          meal_id: meal.id, food_id: picked.id, name: picked.name_ar || picked.name_en,
+          meal_id: mealId, food_id: picked.id, name: picked.name_ar || picked.name_en,
           quantity: k, serving_size: picked.serving_size, serving_unit: picked.serving_unit,
           calories: Number(picked.calories) * k, protein_g: Number(picked.protein_g) * k,
           carbs_g: Number(picked.carbs_g) * k, fat_g: Number(picked.fat_g) * k,
@@ -204,15 +216,30 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       }
       if (manual && m.name.trim()) {
         rows.push({
-          meal_id: meal.id, food_id: null, name: m.name.trim(), quantity: 1, serving_size: 1, serving_unit: t('nut.serving'),
+          meal_id: mealId, food_id: null, name: m.name.trim(), quantity: 1, serving_size: 1, serving_unit: t('nut.serving'),
           calories: Number(m.calories) || 0, protein_g: Number(m.protein) || 0,
           carbs_g: Number(m.carbs) || 0, fat_g: Number(m.fat) || 0,
           sugar_g: 0, fiber_g: 0, is_estimate: true,
         })
       }
       if (!rows.length) throw new Error(t('nut.pickSomething'))
+      if (mealOffline) {
+        enqueue('meals', [mealRow])
+        enqueue('meal_items', rows)
+        toast('ok', t('off.offline'))
+        onClose()
+        return
+      }
       const { error: itemErr } = await supabase.from('meal_items').insert(rows)
-      if (itemErr) throw itemErr
+      if (itemErr) {
+        if (isNetworkError(itemErr)) {
+          enqueue('meal_items', rows)
+          toast('ok', t('off.offline'))
+          onClose()
+          return
+        }
+        throw itemErr
+      }
       await onSaved()
       toast('ok', t('nut.saved'))
       onClose()

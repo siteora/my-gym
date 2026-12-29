@@ -185,6 +185,9 @@ const ar1: Record<string, string> = {
   'auth.suspended': 'هذا الحساب موقوف. تواصل مع الإدارة.',
 }
 const ar2: Record<string, string> = {
+  'off.offline': 'أنت غير متصل. اللي تسجله هيتحفظ وهيبعت لوحده لما النت يرجع.',
+  'off.queued': 'غير متصل — {n} تسجيل مستني البعث.',
+  'off.sending': 'جارٍ إرسال {n} تسجيل…',
   'dash.hello': 'أهلًا بعودتك',
   'dash.subtitle': 'هذه لوحتك اليوم. كل رقم هنا من بياناتك المحفوظة.',
   'dash.today': 'تمرين اليوم',
@@ -753,6 +756,9 @@ const en: Record<string, string> = {
   'auth.suspended': 'This account is suspended. Contact the admin.',
 }
 const en2: Record<string, string> = {
+  'off.offline': "You're offline. Anything you log is kept and sent when the connection returns.",
+  'off.queued': 'Offline — {n} entries waiting to send.',
+  'off.sending': 'Sending {n} entries…',
   'dash.hello': 'Welcome back',
   'dash.subtitle': 'This is your board today. Every number comes from your saved data.',
   'dash.today': "Today's workout",

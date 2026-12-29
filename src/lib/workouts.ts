@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { enqueue, isNetworkError, newClientId } from './offline'
 
 export type Exercise = {
   id: string; slug: string | null; name_en: string; name_ar: string
@@ -188,10 +189,14 @@ export async function saveSet(row: {
     }).eq('id', row.id)
     return { error, id: row.id }
   }
-  const { data, error } = await supabase.from('workout_sets').insert({
+  const payload = {
     session_id: row.session_id, exercise_id: row.exercise_id, set_number: row.set_number,
     reps: row.reps, weight_kg: row.weight_kg, rest_seconds: row.rest_seconds, completed: row.completed,
-  }).select('id').single()
+    client_id: newClientId(),
+  }
+  const { data, error } = await supabase.from('workout_sets').insert(payload).select('id').single()
+  // Logged mid-set with no signal: hold it on the device and send it later.
+  if (error && isNetworkError(error)) { enqueue('workout_sets', [payload]); return { error: null, id: undefined, queued: true } }
   return { error, id: (data?.id as string) ?? undefined }
 }
 
