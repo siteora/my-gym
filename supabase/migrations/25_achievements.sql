@@ -37,7 +37,10 @@ security definer
 set search_path to 'public'
 as $function$
 begin
-  perform public.award_achievements(coalesce(new.owner_id, new.user_id));
+  -- Tables differ: sessions/records/water use owner_id, plans use owner_id too, but
+  -- reading the row as jsonb keeps the trigger valid for every table it is attached to.
+  perform public.award_achievements(
+    coalesce((to_jsonb(new) ->> 'owner_id')::uuid, (to_jsonb(new) ->> 'user_id')::uuid));
   return new;
 end
 $function$;
