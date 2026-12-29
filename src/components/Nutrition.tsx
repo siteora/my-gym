@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Droplets, Plus, Search, Trash2, X } from 'lucide-react'
+import { Droplets, Plus, Search, Star, Trash2, X } from 'lucide-react'
 import { Button, Field, Input, useToast } from './ui'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
@@ -155,7 +155,16 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   const [manual, setManual] = useState(false)
   const [m, setM] = useState({ name: '', calories: '', protein: '', carbs: '', fat: '' })
   const [busy, setBusy] = useState(false)
+  const [favs, setFavs] = useState<string[]>([])
+  const [favOnly, setFavOnly] = useState(false)
   const timer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    ;(async () => {
+      const { data } = await supabase.from('food_favorites').select('food_id')
+      setFavs(((data ?? []) as { food_id: string }[]).map((r) => r.food_id))
+    })()
+  }, [])
 
   useEffect(() => {
     window.clearTimeout(timer.current)
@@ -164,11 +173,14 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       const term = q.trim()
       const { data } = await supabase.from('foods')
         .select('id,name_en,name_ar,serving_size,serving_unit,calories,protein_g,carbs_g,fat_g')
-        .or(`name_ar.ilike.%${term}%,name_en.ilike.%${term}%`).limit(8)
-      setFoods((data ?? []) as Food[])
+        .or(`name_ar.ilike.%${term}%,name_en.ilike.%${term}%`).limit(12)
+      let list = (data ?? []) as Food[]
+      if (favOnly) list = list.filter((f) => favs.includes(f.id))
+      list = [...list].sort((a, b) => Number(favs.includes(b.id)) - Number(favs.includes(a.id)))
+      setFoods(list)
     }, 300)
     return () => window.clearTimeout(timer.current)
-  }, [q])
+  }, [q, favOnly, favs])
 
   async function save() {
     if (!profile) return
@@ -233,6 +245,10 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
           </div>
         </Field>
 
+        <button onClick={() => setFavOnly((v) => !v)} className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] ${favOnly ? 'border-gold/40 bg-gold/10 text-gold' : 'border-white/10 text-chrome-muted'}`}>
+          <Star className={`h-3 w-3 ${favOnly ? 'fill-current' : ''}`} /> {t('nut.favOnly')}
+        </button>
+
         {foods.length > 0 && (
           <ul className="mt-2 max-h-40 overflow-auto rounded-xl border border-white/10">
             {foods.map((f) => (
@@ -240,7 +256,20 @@ function AddMealModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
                 <button onClick={() => { setPicked(f); setQ(f.name_ar || f.name_en) }}
                   className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-start text-xs hover:bg-white/[0.04] ${picked?.id === f.id ? 'text-neon' : 'text-chrome-muted'}`}>
                   <span className="truncate">{f.name_ar || f.name_en}</span>
-                  <span className="shrink-0 text-[11px] text-chrome-faint">{Math.round(Number(f.calories))} kcal</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="text-[11px] text-chrome-faint">{Math.round(Number(f.calories))} kcal</span>
+                    <span role="button" tabIndex={0}
+                      onClick={async (ev) => {
+                        ev.stopPropagation()
+                        const on = !favs.includes(f.id)
+                        setFavs((prev) => (on ? [...prev, f.id] : prev.filter((x) => x !== f.id)))
+                        if (on) await supabase.from('food_favorites').insert({ user_id: profile!.id, food_id: f.id })
+                        else await supabase.from('food_favorites').delete().eq('user_id', profile!.id).eq('food_id', f.id)
+                      }}
+                      className={favs.includes(f.id) ? 'text-gold' : 'text-chrome-faint hover:text-gold'}>
+                      <Star className={`h-3.5 w-3.5 ${favs.includes(f.id) ? 'fill-current' : ''}`} />
+                    </span>
+                  </span>
                 </button>
               </li>
             ))}

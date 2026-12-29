@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, ShieldCheck } from 'lucide-react'
 import { Card, Field, Input, Button, Spinner, SectionTitle } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { NotesSection } from '../components/Notes'
 import { useI18n } from '../lib/i18n'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/ui'
@@ -134,6 +135,7 @@ export default function Profile() {
           </form>
         </Card>
       </div>
-    </div>
+          <NotesSection />
+</div>
   )
 }
