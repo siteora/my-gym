@@ -27,7 +27,7 @@ export function OfflineBanner() {
     : t('off.sending').replace('{n}', String(pending))
 
   return (
-    <div className="fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-2" role="status" aria-live="polite">
+    <div className="sticky top-0 z-[60] flex justify-center px-3 py-1.5" role="status" aria-live="polite">
       <div className="glass flex items-center gap-2 rounded-full border border-champagne/40 px-3 py-1.5 text-[11px] text-champagne">
         <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-neon' : 'bg-champagne'}`} />
         {text}
