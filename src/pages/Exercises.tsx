@@ -58,6 +58,7 @@ export default function Exercises() {
   const [difficulty, setDifficulty] = useState('all')
   const [onlyFavs, setOnlyFavs] = useState(false)
   const [open, setOpen] = useState<Exercise | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [editing, setEditing] = useState<Partial<Exercise> | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -69,16 +70,29 @@ export default function Exercises() {
     if (profile) listFavoriteIds(profile.id).then(({ data }) => setFavs(data))
   }, [profile])
 
+  // The library holds ~900 exercises; one page at a time keeps the first paint cheap.
+  const PAGE = 40
   const load = useCallback(async () => {
     setLoading(true)
     const { data, error, count } = await listExercises({
-      search, category, equipment, difficulty, favorites: onlyFavs, userId: profile?.id, limit: 1200,
+      search, category, equipment, difficulty, favorites: onlyFavs, userId: profile?.id, limit: PAGE, offset: 0,
     })
     if (error) toast('err', error.message)
     setRows(data)
     setTotal(count ?? data.length)
     setLoading(false)
   }, [search, category, equipment, difficulty, onlyFavs, profile?.id, toast])
+
+  const loadMore = async () => {
+    setLoadingMore(true)
+    const { data, error, count } = await listExercises({
+      search, category, equipment, difficulty, favorites: onlyFavs, userId: profile?.id, limit: PAGE, offset: rows.length,
+    })
+    setLoadingMore(false)
+    if (error) { toast('err', error.message); return }
+    setRows((prev) => [...prev, ...data])
+    if (count != null) setTotal(count)
+  }
 
   useEffect(() => {
     const id = setTimeout(load, 250)
@@ -244,6 +258,13 @@ export default function Exercises() {
               </div>
             </section>
           ))}
+          {total != null && rows.length < total && (
+            <div className="flex flex-col items-center gap-2 pt-2">
+              <Button variant="ghost" onClick={loadMore} loading={loadingMore}>
+                {t('ex.loadMore')} ({rows.length}/{total})
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

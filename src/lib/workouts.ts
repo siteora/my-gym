@@ -53,13 +53,13 @@ export type WorkoutSet = {
 const EXERCISE_LIST_COLUMNS =
   'id,slug,name_en,name_ar,muscle_group,equipment,equipment_slug,difficulty,image_url,video_url,video_title,video_channel,primary_muscles,secondary_muscles,dataset_category,met,is_shared,owner_id,source,is_enabled'
 
-export async function listExercises(opts: { search?: string; category?: string; equipment?: string; difficulty?: string; favorites?: boolean; userId?: string; limit?: number } = {}) {
+export async function listExercises(opts: { search?: string; category?: string; equipment?: string; difficulty?: string; favorites?: boolean; userId?: string; limit?: number; offset?: number } = {}) {
   const cols = opts.category && opts.category !== 'all'
     ? `${EXERCISE_LIST_COLUMNS},exercise_category_links!inner(category_slug)`
     : EXERCISE_LIST_COLUMNS
   // The library is bigger than any page of it, so the counter needs the real total:
   // count: 'exact' reports every matching row, not just the ones this call returns.
-  let q = supabase.from('exercises').select(cols, { count: 'exact' }).eq('is_enabled', true).order('name_en').limit(opts.limit ?? 1000)
+  let q = supabase.from('exercises').select(cols, { count: 'exact' }).eq('is_enabled', true).order('name_en')
   if (opts.category && opts.category !== 'all') q = q.eq('exercise_category_links.category_slug', opts.category)
   if (opts.equipment && opts.equipment !== 'all') q = q.eq('equipment_slug', opts.equipment)
   if (opts.difficulty && opts.difficulty !== 'all') q = q.eq('difficulty', opts.difficulty)
@@ -73,7 +73,9 @@ export async function listExercises(opts: { search?: string; category?: string; 
     const s = opts.search.trim().replace(/[%,()]/g, ' ')
     q = q.or(`name_en.ilike.%${s}%,name_ar.ilike.%${s}%`)
   }
-  const { data, error, count } = await q
+  const lim = opts.limit ?? 40
+  const off = opts.offset ?? 0
+  const { data, error, count } = await q.range(off, off + lim - 1)
   return { data: (data as unknown as Exercise[]) ?? [], error, count: count ?? null }
 }
 
