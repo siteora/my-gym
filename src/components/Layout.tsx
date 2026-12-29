@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, User, Settings, Map, ShieldCheck, Users, Ticket, ScrollText, Dumbbell, LibraryBig,
-  LogOut, ChevronLeft, ChevronRight, Languages, Menu, X, LifeBuoy, Target,
+  LogOut, ChevronLeft, ChevronRight, Languages, Menu, X, LifeBuoy, Target, BarChart3,
 } from 'lucide-react'
 import { NotificationsBell } from './NotificationsBell'
 import { Logo, LogoMark } from './Logo'
@@ -29,6 +29,7 @@ function useNav() {
     { to: '/admin/members', label: t('nav.members'), icon: <Users className="h-[18px] w-[18px]" /> },
     { to: '/admin/invitations', label: t('nav.invitations'), icon: <Ticket className="h-[18px] w-[18px]" /> },
     { to: '/admin/audit', label: t('nav.audit'), icon: <ScrollText className="h-[18px] w-[18px]" /> },
+    { to: '/admin/reports', label: t('nav.reports'), icon: <BarChart3 className="h-[18px] w-[18px]" /> },
     { to: '/admin/support', label: t('nav.support'), icon: <LifeBuoy className="h-[18px] w-[18px]" /> },
   ] : []
   return { member, admin }

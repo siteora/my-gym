@@ -16,6 +16,7 @@ import Exercises from './pages/Exercises'
 import SplitDetail from './pages/SplitDetail'
 import Support from './pages/Support'
 import Challenges from './pages/Challenges'
+import AdminReports from './pages/AdminReports'
 import GenderChoice from './pages/GenderChoice'
 import LogSession from './pages/LogSession'
 import Legal from './pages/Legal'
@@ -129,6 +130,7 @@ export default function App() {
         <Route path="/admin/invitations" element={<Protected adminOnly><AdminInvitations /></Protected>} />
         <Route path="/admin/audit" element={<Protected adminOnly><AdminAudit /></Protected>} />
         <Route path="/admin/support" element={<Protected adminOnly><AdminSupport /></Protected>} />
+        <Route path="/admin/reports" element={<Protected adminOnly><AdminReports /></Protected>} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
