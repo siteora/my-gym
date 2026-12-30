@@ -72,6 +72,12 @@ A restore into a separate project has **not** been run, because that needs a sec
 Supabase project and the owner has not approved one yet. The backup itself is verified;
 the restore rehearsal is the outstanding half.
 
+## Staged, not applied
+
+`30_auth_audit.sql` and `31_storage_limits.sql` are written and committed but **not
+applied**: the Supabase management token expired on 30 December. Apply both with their
+`supabase_migrations.schema_migrations` rows in the same step as every other migration.
+
 ## Environment variables
 
 The frontend needs two, both public by design:
