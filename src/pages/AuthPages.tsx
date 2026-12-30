@@ -124,7 +124,7 @@ export function RegisterPage() {
     setErr('')
     if (!terms) { setErr(t('auth.terms')); return }
     if (!checked?.valid) { setErr(t('auth.invite.invalid')); return }
-    if (password.length < 10) { setErr('Password must be at least 10 characters'); return }
+    if (password.length < 10) { setErr(t('auth.pass.short')); return }
     setBusy(true)
     const { error } = await signUpWithInvite({ email: email.trim(), password, fullName: fullName.trim(), inviteCode: code.trim().toUpperCase(), language: 'ar' })
     setBusy(false)
@@ -150,7 +150,7 @@ export function RegisterPage() {
           </div>
           {checked && (
             <p className={`mt-1.5 text-[11px] ${checked.valid ? 'text-neon' : 'text-red-300'}`}>
-              {checked.valid ? t('auth.invite.valid') : `${t('auth.invite.invalid')} (${checked.reason})`}
+              {checked.valid ? t('auth.invite.valid') : t('auth.invite.invalid')}
             </p>
           )}
         </Field>
