@@ -54,7 +54,11 @@ the project and insert its row (version, name, checksum, note) in the same step.
 - Integrity re-checked on 30 December 2026: all 58 tables match their recorded
   hashes, and the archive passes `gzip -t`.
 
-**Restore into a scratch project** (never straight over production):
+**Restore into a scratch project** (never straight over production). Rehearsed on 2 January
+2027: all 31 migration files applied to a fresh project with zero errors, but the row counts
+did not match — exercises 31 vs 909 and split templates 0 vs 13, while foods, roles and
+achievements matched. The exercise library and the split templates were loaded outside the
+migrations, so **a restore is migrations plus the JSON data export**, never migrations alone.
 
 1. Create an empty Supabase project.
 2. Apply `supabase/migrations/01` … `29` in order.
